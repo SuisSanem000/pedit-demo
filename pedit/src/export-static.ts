@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { discoverProblems, readProblemContext } from "./pbm.ts";
 
@@ -9,7 +9,6 @@ const indexHtmlPath = join(import.meta.dir, "..", "public", "index.html");
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(join(outDir, "problems"), { recursive: true });
-mkdirSync(join(outDir, "samples"), { recursive: true });
 
 cpSync(indexHtmlPath, join(outDir, "index.html"));
 
@@ -60,17 +59,6 @@ for (const p of problems) {
   });
 }
 
-const examDir = join(rootDir, "generated-exam-sample");
-const extraPdfs: Array<{ label: string; url: string }> = [];
-if (existsSync(examDir)) {
-  for (const entry of readdirSync(examDir).sort()) {
-    if (entry.endsWith(".pdf")) {
-      cpSync(join(examDir, entry), join(outDir, "samples", entry));
-      extraPdfs.push({ label: basename(entry, ".pdf"), url: `./samples/${entry}` });
-    }
-  }
-}
-
 writeFileSync(
   join(outDir, "manifest.json"),
   JSON.stringify(
@@ -79,7 +67,6 @@ writeFileSync(
       sourceLabel: basename(rootDir) + "/",
       generatedAt: new Date().toISOString(),
       problems: manifestProblems,
-      extraPdfs,
     },
     null,
     2,
@@ -88,5 +75,5 @@ writeFileSync(
 );
 
 console.log(
-  `Exported unified static site to ${outDir} (${manifestProblems.length} problems, ${extraPdfs.length} exam PDFs).`,
+  `Exported unified static site to ${outDir} (${manifestProblems.length} problems).`,
 );

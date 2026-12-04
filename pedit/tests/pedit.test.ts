@@ -58,4 +58,18 @@ describe("pedit pbm helpers", () => {
     expect(found.length).toBe(1);
     expect(found[0].name).toBe("demo-prob.pbm");
   });
+
+  test("CLI MVP --help exposes only core MVP commands", () => {
+    const proc = Bun.spawnSync(["bun", "run", "src/index.ts", "--help"], {
+      cwd: join(import.meta.dir, ".."),
+    });
+    expect(proc.exitCode).toBe(0);
+    const out = proc.stdout.toString();
+    for (const cmd of ["list", "status", "show", "build", "pdf", "lint", "models", "create", "edit", "viewer"]) {
+      expect(out).toContain(`pedit ${cmd}`);
+    }
+    for (const deferred of ["pedit chat", "pedit presets", "pedit verify", "pedit clean", "pedit meta", "pedit handler"]) {
+      expect(out).not.toContain(deferred);
+    }
+  });
 });

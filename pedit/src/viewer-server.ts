@@ -2,7 +2,6 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import indexHtml from "../public/index.html" with { type: "text" };
-import { jtkLint, jtkMake, jtkVerify } from "./jtk.ts";
 import { discoverProblems, inspectProblem, readProblemContext } from "./pbm.ts";
 import { buildProblemPdfs } from "./pdf.ts";
 
@@ -17,8 +16,8 @@ export function startViewerServer(opts?: { port?: number; rootDir?: string }) {
     });
   }
 
-  function findById(id: string, includePrivate: boolean) {
-    return discoverProblems(rootDir, includePrivate).find((p) => p.id === id);
+  function findById(id: string) {
+    return discoverProblems(rootDir, false).find((p) => p.id === id);
   }
 
   const server = Bun.serve({
@@ -26,7 +25,6 @@ export function startViewerServer(opts?: { port?: number; rootDir?: string }) {
     async fetch(req) {
       const url = new URL(req.url);
       const pathname = url.pathname;
-      const includePrivate = url.searchParams.get("private") === "1";
 
       if (pathname === "/" || pathname === "/index.html") {
         return new Response(indexHtml, {
@@ -35,14 +33,14 @@ export function startViewerServer(opts?: { port?: number; rootDir?: string }) {
       }
 
       if (pathname === "/api/problems" && req.method === "GET") {
-        const problems = discoverProblems(rootDir, includePrivate);
+        const problems = discoverProblems(rootDir, false);
         return json({ mode: "server", root: rootDir, sourceLabel: rootDir, problems });
       }
 
       const pdfMatch = /^\/api\/problems\/([^/]+)\/pdf$/.exec(pathname);
       if (pdfMatch && req.method === "GET") {
         const id = decodeURIComponent(pdfMatch[1]);
-        const p = findById(id, includePrivate);
+        const p = findById(id);
         if (!p) return json({ error: "Problem not found" }, 404);
 
         const reqLang = url.searchParams.get("lang") || p.languages[0] || "en";
@@ -75,24 +73,9 @@ export function startViewerServer(opts?: { port?: number; rootDir?: string }) {
       const filesMatch = /^\/api\/problems\/([^/]+)\/files$/.exec(pathname);
       if (filesMatch && req.method === "GET") {
         const id = decodeURIComponent(filesMatch[1]);
-        const p = findById(id, includePrivate);
+        const p = findById(id);
         if (!p) return json({ error: "Problem not found" }, 404);
         return json({ summary: p, files: readProblemContext(p.path) });
-      }
-
-      const actionMatch = /^\/api\/problems\/([^/]+)\/action$/.exec(pathname);
-      if (actionMatch && req.method === "POST") {
-        const id = decodeURIComponent(actionMatch[1]);
-        const p = findById(id, includePrivate);
-        if (!p) return json({ error: "Problem not found" }, 404);
-
-        const body = (await req.json().catch(() => ({}))) as { action?: string };
-        const action = body.action || "lint";
-        if (action === "make") return json(await jtkMake(p.path, ["all"]));
-        if (action === "pdf") return json(await buildProblemPdfs(p.path));
-        if (action === "lint") return json(await jtkLint(p.path));
-        if (action === "verify") return json(await jtkVerify(p.path));
-        return json({ error: `Unsupported action '${action}'` }, 400);
       }
 
       return json({ error: "Not found" }, 404);

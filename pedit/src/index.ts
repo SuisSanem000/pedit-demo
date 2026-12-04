@@ -1,17 +1,11 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { createInterface } from "node:readline/promises";
-import { CHEAP_MODELS, DEFAULT_MODEL, EDIT_PRESETS, runClosedLoopAi } from "./ai.ts";
-import { jtkClean, jtkLint, jtkMake, jtkVerify, runGenerator } from "./jtk.ts";
+import { resolve } from "node:path";
+import { CHEAP_MODELS, DEFAULT_MODEL, runClosedLoopAi } from "./ai.ts";
+import { jtkLint, jtkMake, runGenerator } from "./jtk.ts";
 import { buildProblemPdfs } from "./pdf.ts";
 import { startViewerServer } from "./viewer-server.ts";
-import {
-  discoverProblems,
-  inspectProblem,
-  updateProblemHandler,
-  updateProblemMeta,
-} from "./pbm.ts";
+import { discoverProblems, inspectProblem } from "./pbm.ts";
 
 interface ParsedArgs {
   flags: Record<string, string | boolean>;
@@ -37,7 +31,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         if (
           next !== undefined &&
           !next.startsWith("-") &&
-          !["json", "include-private", "help", "h"].includes(key)
+          !["json", "help", "h"].includes(key)
         ) {
           flags[key] = next;
           i++;
@@ -65,33 +59,25 @@ function printResult(asJson: boolean, data: unknown, humanText?: string) {
 }
 
 function helpText(): string {
-  return `pedit — AI-assisted Jutge problem editor CLI (wraps unmodified jtk)
+  return `pedit (MVP) — AI-assisted Jutge problem editor CLI & PDF Viewer (wraps unmodified jtk)
 
 Usage:
-  pedit list [--dir <path>] [--include-private] [--json]
-  pedit status <problem.pbm> [--json]
-  pedit show <problem.pbm> [file] [--json]
+  pedit list [--dir <path>] [--json]             Discover .pbm problem folders
+  pedit status <problem.pbm> [--json]            Summarize languages, PDFs, solutions, tests
+  pedit show <problem.pbm> [file] [--json]       Print summary or file (blocks problem.yml)
 
 Deterministic jtk wrappers:
-  pedit build <problem.pbm> [--json]     Run generate.ts (if present) + jtk make all
-  pedit pdf <problem.pbm> [--json]       Run jtk make pdf
-  pedit lint <problem.pbm> [--json]      Run jtk lint
-  pedit verify <problem.pbm> [files...]  Run jtk verify
-  pedit clean <problem.pbm> [--json]     Run jtk clean
-
-Deterministic editors:
-  pedit meta <problem.pbm> --lang en [--title "..."] [--author "..."] [--email "..."]
-  pedit handler <problem.pbm> [--handler std] [--compilers G++17] [--source_modifier none]
+  pedit build <problem.pbm> [--json]             Run generate.ts (if present) + jtk make all
+  pedit pdf <problem.pbm> [--json]               Run jtk make pdf (+ Chrome fallback)
+  pedit lint <problem.pbm> [--json]              Run jtk lint
 
 AI commands (OpenRouter SDK, closed-loop with jtk):
-  pedit models [--json]                  List recommended low-cost models (default: ${DEFAULT_MODEL})
-  pedit presets [--json]                 List suggested edit presets
+  pedit models [--json]                          List recommended models (default: ${DEFAULT_MODEL})
   pedit create <dir.pbm> "<idea>" [--model <id>] [--json]
-  pedit edit <dir.pbm> ["<instruction>"] [--preset <name>] [--model <id>] [--json]
-  pedit chat <dir.pbm> [--model <id>]    Interactive editing loop
+  pedit edit <dir.pbm> "<instruction>" [--model <id>] [--json]
 
 Web PDF Viewer:
-  pedit viewer [--dir <path>] [--port 3456]  Start local PDF Problem Viewer server`;
+  pedit viewer [--dir <path>] [--port 3456]      Start local PDF Problem Viewer server`;
 }
 
 async function main() {
@@ -113,17 +99,6 @@ async function main() {
     return;
   }
 
-  if (cmd === "presets") {
-    printResult(
-      asJson,
-      EDIT_PRESETS,
-      Object.entries(EDIT_PRESETS)
-        .map(([k, v]) => `- ${k}: ${v}`)
-        .join("\n"),
-    );
-    return;
-  }
-
   if (cmd === "viewer") {
     const dir = typeof flags.dir === "string" ? resolve(flags.dir) : undefined;
     const port = typeof flags.port === "string" ? Number(flags.port) : undefined;
@@ -133,7 +108,7 @@ async function main() {
 
   if (cmd === "list") {
     const dir = typeof flags.dir === "string" ? flags.dir : ".";
-    const problems = discoverProblems(dir, Boolean(flags["include-private"]));
+    const problems = discoverProblems(dir, false);
     printResult(
       asJson,
       problems,
@@ -228,53 +203,11 @@ async function main() {
     return;
   }
 
-  if (cmd === "verify") {
-    const res = await jtkVerify(pbmDir, positional.slice(2));
-    printResult(asJson, res, `${res.stdout}\n${res.stderr}`.trim());
-    if (!res.ok) process.exit(1);
-    return;
-  }
-
-  if (cmd === "clean") {
-    const res = await jtkClean(pbmDir);
-    printResult(asJson, res, `${res.stdout}\n${res.stderr}`.trim());
-    if (!res.ok) process.exit(1);
-    return;
-  }
-
-  if (cmd === "meta") {
-    const lang = typeof flags.lang === "string" ? flags.lang : "en";
-    const res = updateProblemMeta(pbmDir, lang, {
-      title: typeof flags.title === "string" ? flags.title : undefined,
-      author: typeof flags.author === "string" ? flags.author : undefined,
-      email: typeof flags.email === "string" ? flags.email : undefined,
-    });
-    printResult(asJson, res, `Updated ${res.path}`);
-    return;
-  }
-
-  if (cmd === "handler") {
-    const patch: Record<string, unknown> = {};
-    for (const key of ["handler", "compilers", "source_modifier", "checker"]) {
-      if (typeof flags[key] === "string") patch[key] = flags[key];
-    }
-    const res = updateProblemHandler(pbmDir, patch);
-    printResult(asJson, res, `Updated ${res.path}`);
-    return;
-  }
-
   if (cmd === "create" || cmd === "edit") {
     const model = typeof flags.model === "string" ? flags.model : DEFAULT_MODEL;
-    const presetName = typeof flags.preset === "string" ? flags.preset : undefined;
-    const presetText = presetName ? EDIT_PRESETS[presetName] : undefined;
-    if (presetName && !presetText) {
-      console.error(`Unknown preset '${presetName}'. Run 'pedit presets' to see valid presets.`);
-      process.exit(1);
-    }
-    const rawPrompt = positional.slice(2).join(" ").trim();
-    const prompt = [presetText, rawPrompt].filter(Boolean).join("\nAdditional notes: ");
+    const prompt = positional.slice(2).join(" ").trim();
     if (!prompt) {
-      console.error(`Provide an instruction or --preset for '${cmd}'.`);
+      console.error(`Provide an instruction for '${cmd}'.`);
       process.exit(1);
     }
     const res = await runClosedLoopAi({
@@ -291,20 +224,6 @@ async function main() {
         : `FAILED (${res.model}): ${res.error}`,
     );
     if (!res.ok) process.exit(1);
-    return;
-  }
-
-  if (cmd === "chat") {
-    const model = typeof flags.model === "string" ? flags.model : DEFAULT_MODEL;
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
-    console.log(`pedit interactive chat on ${pbmDir} (model: ${model}). Type 'exit' to quit.`);
-    while (true) {
-      const line = (await rl.question("pedit> ")).trim();
-      if (!line || line === "exit" || line === "quit") break;
-      const res = await runClosedLoopAi({ mode: "edit", pbmDir, prompt: line, model });
-      console.log(res.ok ? `OK: ${res.summary}` : `ERROR: ${res.error}`);
-    }
-    rl.close();
     return;
   }
 

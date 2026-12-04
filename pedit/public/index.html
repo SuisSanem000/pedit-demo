@@ -441,7 +441,6 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
     <div class="viewer-shell">
       <div class="viewer-bar">
         <strong>Problem PDF Viewer</strong>
-        <div class="group" id="extraPdfs"></div>
       </div>
       <div class="layout">
         <aside>
@@ -471,9 +470,6 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
             </div>
             <div class="group" id="actionButtons">
               <a class="btn" id="openPdfLink" href="#" target="_blank" hidden>Open PDF</a>
-              <button class="btn" id="rebuildPdfBtn" hidden>Rebuild PDF</button>
-              <button class="btn" id="makeBtn" hidden>jtk make</button>
-              <button class="btn primary" id="lintBtn" hidden>jtk lint</button>
             </div>
           </div>
 
@@ -481,9 +477,6 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
             <button class="tab active" data-tab="pdf">PDF Statement</button>
             <button class="tab" data-tab="tex">LaTeX</button>
             <button class="tab" data-tab="solution">Solution</button>
-            <button class="tab" data-tab="tests">Samples</button>
-            <button class="tab" data-tab="handler">Handler &amp; Meta</button>
-            <button class="tab" data-tab="log" id="logTabBtn" hidden>Logs</button>
           </div>
 
           <div class="content" id="contentArea">
@@ -500,12 +493,10 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
       mode: 'static',
       sourceLabel: '-',
       problems: [],
-      extraPdfs: [],
       selected: null,
       lang: null,
       tab: 'pdf',
-      files: {},
-      lastLog: 'No command output yet.'
+      files: {}
     };
 
     async function init() {
@@ -582,45 +573,18 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
       const byId = new Map(state.baseProblems.map(p => [p.id, p]));
       for (const item of savedLocals) byId.set(item.id, item);
       state.problems = Array.from(byId.values());
-      state.extraPdfs = data.extraPdfs || [];
       state.sourceLabel = savedLocals.length
         ? `${state.problems.length} problem(s) loaded (saved locally)`
         : state.baseSourceLabel;
       document.getElementById('sourceLabel').textContent = state.sourceLabel;
       document.getElementById('modeBadge').textContent = state.mode === 'server' ? 'Live Bun Server' : 'Static Pages';
 
-      if (state.mode === 'server') {
-        document.getElementById('rebuildPdfBtn').hidden = false;
-        document.getElementById('makeBtn').hidden = false;
-        document.getElementById('lintBtn').hidden = false;
-      }
-
       updateClearButton();
-      renderExtras();
       renderList();
 
       const firstLocal = savedLocals[0];
       const firstWithPdf = firstLocal || state.problems.find(p => Object.keys(p.pdfs || {}).length > 0) || state.problems[0];
       if (firstWithPdf) selectProblem(firstWithPdf.id);
-    }
-
-    function renderExtras() {
-      const el = document.getElementById('extraPdfs');
-      el.innerHTML = '';
-      for (const item of state.extraPdfs) {
-        const btn = document.createElement('button');
-        btn.className = 'btn';
-        btn.textContent = item.label;
-        btn.onclick = () => {
-          state.tab = 'pdf';
-          updateTabs();
-          document.getElementById('selectedTitle').textContent = item.label;
-          document.getElementById('openPdfLink').hidden = false;
-          document.getElementById('openPdfLink').href = item.url;
-          document.getElementById('contentArea').innerHTML = `<iframe src="${item.url}"></iframe>`;
-        };
-        el.appendChild(btn);
-      }
     }
 
     function renderList() {
@@ -651,9 +615,6 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
       if (!p) return;
       state.selected = p;
       state.lang = p.languages[0] || Object.keys(p.pdfs || {})[0] || 'en';
-      if (state.tab === 'log' && (state.mode !== 'server' || p.localFiles)) {
-        state.tab = 'pdf';
-      }
       renderList();
       renderToolbar();
       await loadFiles();
@@ -664,11 +625,6 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
       const p = state.selected;
       if (!p) return;
       document.getElementById('selectedTitle').textContent = `${p.title} (${p.name})`;
-      const isLiveServerItem = state.mode === 'server' && !p.localFiles;
-      document.getElementById('rebuildPdfBtn').hidden = !isLiveServerItem;
-      document.getElementById('makeBtn').hidden = !isLiveServerItem;
-      document.getElementById('lintBtn').hidden = !isLiveServerItem;
-      document.getElementById('logTabBtn').hidden = !isLiveServerItem;
       const langsEl = document.getElementById('langButtons');
       langsEl.innerHTML = '';
       for (const l of p.languages) {
@@ -701,14 +657,14 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
       }
     }
 
-    function currentPdfUrl(rebuild = false) {
+    function currentPdfUrl() {
       const p = state.selected;
       if (!p) return null;
       if (p.localFiles) {
         return p.pdfs?.[state.lang] || (!p.languages?.includes(state.lang) ? Object.values(p.pdfs || {})[0] : null) || null;
       }
       if (state.mode === 'server') {
-        return `/api/problems/${encodeURIComponent(p.id)}/pdf?lang=${encodeURIComponent(state.lang || 'en')}${rebuild ? '&rebuild=1' : ''}`;
+        return `/api/problems/${encodeURIComponent(p.id)}/pdf?lang=${encodeURIComponent(state.lang || 'en')}`;
       }
       return p.pdfs?.[state.lang] || Object.values(p.pdfs || {})[0] || null;
     }
@@ -881,7 +837,7 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
       const p = state.selected;
       if (!p) return;
 
-      const pdfUrl = currentPdfUrl(false);
+      const pdfUrl = currentPdfUrl();
       openLink.hidden = !pdfUrl;
       openLink.href = pdfUrl || '#';
 
@@ -892,7 +848,7 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
             compileLocalPdf(p, state.lang || p.languages?.[0] || 'en');
             return;
           }
-          area.innerHTML = `<div class="empty">No precompiled PDF found in this folder (${escapeHtml(state.lang || 'en')}).${state.mode === 'server' && !p.localFiles ? ' Click <strong>Rebuild PDF</strong> to compile via <code>jtk make pdf</code>.' : ' Run <code>pedit pdf &lt;problem.pbm&gt;</code> locally to build its PDF.'}<div style="margin-top:0.75rem;"><button class="btn primary" type="button" id="switchToTexBtn">View LaTeX Statement</button></div></div>`;
+          area.innerHTML = `<div class="empty">No precompiled PDF found in this folder (${escapeHtml(state.lang || 'en')}). Run <code>pedit pdf &lt;problem.pbm&gt;</code> locally to build its PDF.<div style="margin-top:0.75rem;"><button class="btn primary" type="button" id="switchToTexBtn">View LaTeX Statement</button></div></div>`;
           const btn = document.getElementById('switchToTexBtn');
           if (btn) btn.onclick = () => { state.tab = 'tex'; renderContent(); };
         } else {
@@ -914,45 +870,6 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
         area.innerHTML = `<pre>${escapeHtml(text)}</pre>`;
         return;
       }
-
-      if (state.tab === 'tests') {
-        const tests = Object.entries(state.files).filter(([k]) => k.startsWith('sample-') || k === 'generate.ts');
-        const text = tests.length ? tests.map(([k, v]) => `=== ${k} ===\n${v}`).join('\n\n') : 'No sample test files found.';
-        area.innerHTML = `<pre>${escapeHtml(text)}</pre>`;
-        return;
-      }
-
-      if (state.tab === 'handler') {
-        const meta = Object.entries(state.files).filter(([k]) => k.endsWith('.yml') || k.endsWith('.ops'));
-        const text = meta.length ? meta.map(([k, v]) => `=== ${k} ===\n${v}`).join('\n\n') : 'No YAML/ops files found.';
-        area.innerHTML = `<pre>${escapeHtml(text)}</pre>`;
-        return;
-      }
-
-      if (state.tab === 'log') {
-        area.innerHTML = `<pre>${escapeHtml(state.lastLog)}</pre>`;
-      }
-    }
-
-    async function runAction(action) {
-      if (state.mode !== 'server' || !state.selected || state.selected.localFiles) return;
-      state.lastLog = `Running jtk ${action}...`;
-      if (action === 'pdf') {
-        state.tab = 'pdf';
-        updateTabs();
-        const rebuildUrl = currentPdfUrl(true);
-        document.getElementById('contentArea').innerHTML = `<iframe src="${rebuildUrl}&t=${Date.now()}"></iframe>`;
-        return;
-      }
-      const res = await fetch(`/api/problems/${encodeURIComponent(state.selected.id)}/action`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action })
-      });
-      const out = await res.json();
-      state.lastLog = JSON.stringify(out, null, 2);
-      state.tab = 'log';
-      renderContent();
     }
 
     async function ingestPbmEntries(grouped, rootLabel) {
@@ -1210,9 +1127,6 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
     document.querySelectorAll('.tab').forEach(t => {
       t.addEventListener('click', () => { state.tab = t.dataset.tab; renderContent(); });
     });
-    document.getElementById('rebuildPdfBtn').onclick = () => runAction('pdf');
-    document.getElementById('makeBtn').onclick = () => runAction('make');
-    document.getElementById('lintBtn').onclick = () => runAction('lint');
 
     init();
   </script>
