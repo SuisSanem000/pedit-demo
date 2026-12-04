@@ -1,6 +1,6 @@
 # Presentation Guide — `pedit-cli` & `pedit-viewer` (Dec 4 Meeting)
 
-> Short cheat sheet for Simin (private to `jutge-private`, not copied to `pedit-demo`).
+> Short presentation cheat sheet for `pedit-demo`.
 
 ## Table of Contents
 

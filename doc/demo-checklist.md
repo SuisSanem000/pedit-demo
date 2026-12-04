@@ -1,6 +1,6 @@
 # Professor Demo Checklist (Local + Online)
 
-> Private runbook inside `projects/02-pedit-cli-and-viewer/doc/` (excluded from `pedit-demo`).
+> Live demo runbook for `pedit-demo`.
 
 ## Table of Contents
 
@@ -12,10 +12,11 @@
 
 ## 1. Local Check — `pedit-cli` (Terminal)
 
-1. **Enter `pedit-cli/` and run unit tests** (proves safety guards, skills loading, and MVP commands pass):
+1. **Enter `pedit-cli/`, install dependencies, and run unit tests** (proves safety guards, skills loading, and MVP commands pass):
 
 ```bash
-cd projects/02-pedit-cli-and-viewer/pedit-cli
+cd pedit-cli
+bun install
 bun test
 ```
 
@@ -48,10 +49,11 @@ rm -rf /tmp/test-sum.pbm
 
 ## 2. Local Check — `pedit-viewer` (Browser)
 
-1. **Start the local viewer server** (shows `pedit-viewer` running separately from `pedit-cli`):
+1. **Install dependencies and start the local viewer server** (shows `pedit-viewer` running separately from `pedit-cli`):
 
 ```bash
 cd ../pedit-viewer
+bun install
 bun run src/viewer-server.ts --dir ../demo-problems --port 3456
 ```
 
