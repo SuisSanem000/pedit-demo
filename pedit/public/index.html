@@ -385,7 +385,7 @@
       <div class="cli-top">
         <div>
           <h2><code>pedit</code> CLI — AI Problem Editor on Top of Unmodified <code>jtk</code></h2>
-          <p>Uses OpenRouter (default <code>openai/gpt-4o-mini</code>), hidden Jutge specs/skills, and closed-loop
+          <p>Uses OpenRouter (default <code>openai/gpt-4o-mini</code>), self-contained <code>pedit/skills/</code> prompts, and closed-loop
             <code>jtk</code> verification (never writes <code>*.cor</code>).
           </p>
         </div>
@@ -423,7 +423,7 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
               <tr>
                 <td><strong>Prompts</strong></td>
                 <td>Hardcoded</td>
-                <td>Hidden <code>spec/</code> &amp; <code>skills/</code></td>
+                <td>Self-contained <code>pedit/skills/</code></td>
               </tr>
               <tr>
                 <td><strong>Loop</strong></td>

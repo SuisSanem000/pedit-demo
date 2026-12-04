@@ -33,7 +33,7 @@
 | Keep `jtk` unmodified as the deterministic backend | `pedit` wraps `jtk` (`build`, `pdf`, `lint`) via `pedit/src/jtk.ts` without modifying `jtk` |
 | Catalog problem operations & helper commands | Added inspect & deterministic wrappers (`list`, `status`, `show`, `build`, `pdf`, `lint`) with read/write guards |
 | Integrate OpenRouter SDK (cheap models, easy to route via Jutge later) | Built `pedit/src/ai.ts` using `@openrouter/sdk` (`openai/gpt-4o-mini` default, `gemini-2.5-flash-lite`, `deepseek-chat-v3-0324`) |
-| Move long boilerplate out of prompts into skills | `loadSkillsPrompt()` loads Jutge specs/skills from `spec/` & `skills/` (read-only) so user prompts stay short |
+| Move long boilerplate out of prompts into skills | `loadSystemPrompt()` & `loadSkillsPrompt()` load self-contained `pedit/skills/` (`system-prompt.md`, `authoring-skill.md`, `pedagogy-and-cpp.md`) so user prompts stay short |
 | Build a simple web PDF/problem viewer (no heavy architecture) | Single-page HTML viewer (`pedit/public/index.html`) served locally by `pedit viewer` or static GitHub Pages |
 
 ---
@@ -47,7 +47,7 @@
 | **Primary Role** | Deterministic build, test execution, PDF compilation, lint, Jutge upload | AI problem authoring/editing + local/web Problem PDF Viewer |
 | **Execution Model** | Single-shot CLI commands | Closed-loop AI workflow: generate edits -> run `generate.ts` + `jtk make` + `jtk lint` -> auto-retry on failure (up to 2 retries) |
 | **LLM Provider & Model** | Fixed Jutge API (`openai/gpt-6-luna`) | `@openrouter/sdk` (default `openai/gpt-4o-mini`, also Gemini Flash Lite & DeepSeek v3; ready to route via Jutge API in Phase 03) |
-| **Prompt Architecture** | Hardcoded internal prompts | Reads external Jutge `spec/` & `skills/` constitution/guidelines automatically |
+| **Prompt Architecture** | Hardcoded internal prompts | Self-contained `pedit/skills/` (`system-prompt.md`, `authoring-skill.md`, `pedagogy-and-cpp.md`) — zero external repo dependencies |
 | **`.cor` & `problem.yml` Safety** | Generates `.cor` via golden solution; reads `problem.yml` | **Never writes `*.cor` or `problem.yml`**; `pedit show` blocks reading `problem.yml` & `../` traversal |
 | **PDF Generation** | `jtk make pdf` (requires full LaTeX packages) | `jtk make pdf` + automatic headless Chrome HTML-to-PDF fallback (plus browser client-side KaTeX + `html2pdf.js` fallback in static viewer) |
 | **Web UI** | None | Built-in single-page Problem PDF Viewer (`pedit viewer` + static GitHub Pages export) |
@@ -147,7 +147,7 @@ PEDIT_PROBLEMS_DIR=../demo-problems bun run export ./dist-pages
   - `jtk.ts` — Subprocess wrapper for unmodified `jtk` and `bun run generate.ts`.
   - `pbm.ts` — `.pbm` scanner, YAML metadata/handler helpers, and write guard (`assertSafeRelativePath`).
   - `pdf.ts` — `jtk make pdf` runner + headless Chrome HTML-to-PDF fallback (handles missing LaTeX packages like `moreverb.sty`).
-  - `ai.ts` — `@openrouter/sdk` client, read-only `spec/` & `skills/` prompt loader, and closed-loop retry engine.
+  - `ai.ts` — `@openrouter/sdk` client, self-contained `pedit/skills/` prompt loader, and closed-loop retry engine.
   - `viewer-server.ts` — Local Bun server (`/`, `/api/problems`, `/api/problems/:id/files`, `/api/problems/:id/pdf`).
   - `export-static.ts` — Static GitHub Pages exporter (`index.html`, `manifest.json`, `problems/<id>/`).
 - **Frontend (`pedit/public/index.html`):** Single-page UI with no external build step.

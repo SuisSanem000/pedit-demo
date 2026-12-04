@@ -83,33 +83,32 @@ function findEnvKey(): string | undefined {
   return undefined;
 }
 
-export function loadSkillsPrompt(editorRoot?: string): string {
-  const candidates = [
-    editorRoot,
-    resolve(import.meta.dir, "../.."),
-    resolve(import.meta.dir, "../../../../resources/private-local/problem-editor"),
-    resolve(process.cwd()),
-  ].filter(Boolean) as string[];
-
+export function loadSkillsPrompt(skillsDir?: string): string {
+  const dir = skillsDir || join(import.meta.dir, "..", "skills");
+  const files = ["authoring-skill.md", "pedagogy-and-cpp.md"];
   const snippets: string[] = [];
-  for (const base of candidates) {
-    const skillPath = join(base, "skills", "problemes-jutge", "SKILL.md");
-    const specPath = join(base, "spec", "problema-jutge.md");
-    const constPath = join(base, "spec", "constitucio.md");
-    if (existsSync(skillPath) || existsSync(specPath)) {
-      if (existsSync(constPath)) {
-        snippets.push("## Constitution (excerpt)\n" + readFileSync(constPath, "utf8").slice(0, 2200));
-      }
-      if (existsSync(specPath)) {
-        snippets.push("## Jutge Problem Spec (excerpt)\n" + readFileSync(specPath, "utf8").slice(0, 3200));
-      }
-      if (existsSync(skillPath)) {
-        snippets.push("## Skill: problemes-jutge\n" + readFileSync(skillPath, "utf8").slice(0, 1800));
-      }
-      break;
+  for (const name of files) {
+    const p = join(dir, name);
+    if (existsSync(p)) {
+      snippets.push(readFileSync(p, "utf8").trim());
     }
   }
   return snippets.join("\n\n");
+}
+
+export function loadSystemPrompt(skillsDir?: string): string {
+  const dir = skillsDir || join(import.meta.dir, "..", "skills");
+  const sysPath = join(dir, "system-prompt.md");
+  const basePrompt = existsSync(sysPath)
+    ? readFileSync(sysPath, "utf8").trim()
+    : [
+        "You are pedit, an expert Jutge.org programming problem authoring agent.",
+        "Return ONLY valid JSON with this exact schema:",
+        '{"summary":"short description","runGenerator":false,"files":{"relative/path":"full file content"}}',
+        "NEVER output any `*.cor` file or `problem.yml`.",
+      ].join("\n");
+  const skills = loadSkillsPrompt(dir);
+  return skills ? `${basePrompt}\n\n${skills}` : basePrompt;
 }
 
 function extractJsonObject(raw: string): AiEditResponse {
@@ -186,23 +185,7 @@ export async function runClosedLoopAi(opts: {
   const model = opts.model || DEFAULT_MODEL;
   const maxRetries = opts.maxRetries ?? 2;
   const pbmDir = resolve(opts.pbmDir);
-  const skills = loadSkillsPrompt();
-
-  const systemPrompt = [
-    "You are pedit, an expert Jutge.org programming problem authoring agent.",
-    "Return ONLY valid JSON with this exact schema:",
-    '{"summary":"short description","runGenerator":false,"files":{"relative/path":"full file content"}}',
-    "",
-    "Strict `.pbm` rules:",
-    "- NEVER output any `*.cor` file or `problem.yml` (jtk generates `.cor` automatically from the golden solution).",
-    "- Keep `handler.yml` valid, e.g.:\n  handler: std\n  source_modifier: none\n  compilers: G++17",
-    "- `problem.<lang>.yml` (original language) MUST contain ALL THREE keys: `title`, `author`, and `email` (use `author@jutge.org` as placeholder, never personal emails). Translations must instead have `title`, `translator`, `translator_email`, and `original_language`.",
-    "- `problem.en.tex` MUST start with `\\Problem{...}`, include `\\Statement`, `\\Input`, `\\Output`, and `\\SampleTwoCol` (or `\\SampleOneCol`). Use `$...$` for math.",
-    "- Include `solution.cc` (clean C++17 reading from `std::cin` and writing `std::cout`, compiling cleanly with `g++ -std=c++17`) and at least `sample-1.inp` and `sample-2.inp`.",
-    "- If you generate private tests dynamically, write a Bun-compatible `generate.ts` (no `*.cor` writes) and set `runGenerator: true`.",
-    "",
-    skills,
-  ].join("\n");
+  const systemPrompt = loadSystemPrompt();
 
   const steps: ClosedLoopResult["steps"] = [];
   let feedback = "";

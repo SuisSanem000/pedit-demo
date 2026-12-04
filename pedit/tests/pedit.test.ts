@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { loadSkillsPrompt, loadSystemPrompt } from "../src/ai.ts";
 import {
   applyFileWrites,
   assertSafeRelativePath,
@@ -71,5 +72,14 @@ describe("pedit pbm helpers", () => {
     for (const deferred of ["pedit chat", "pedit presets", "pedit verify", "pedit clean", "pedit meta", "pedit handler"]) {
       expect(out).not.toContain(deferred);
     }
+  });
+
+  test("loads self-contained skills and system prompt from pedit/skills/", () => {
+    const skills = loadSkillsPrompt();
+    expect(skills).toContain("Standard `.pbm` Directory Layout");
+    expect(skills).toContain("Pedagogical Statement Quality");
+    const sys = loadSystemPrompt();
+    expect(sys).toContain("Output Contract");
+    expect(sys).toContain("*.cor");
   });
 });

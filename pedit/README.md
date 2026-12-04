@@ -14,7 +14,7 @@
 ## What This Achieves
 
 - **Unified MVP toolset:** Combines the AI problem-editor CLI and Problem PDF Viewer in `pedit/`, wrapping unmodified `jtk` (`4.4.50`).
-- **Low-cost OpenRouter AI:** Uses `@openrouter/sdk` (default `openai/gpt-4o-mini`), closed-loop `jtk` verification, and strict write guards (never writes `*.cor` or `problem.yml`).
+- **Low-cost OpenRouter AI:** Uses `@openrouter/sdk` (default `openai/gpt-4o-mini`), self-contained `pedit/skills/` prompts, closed-loop `jtk` verification, and strict write guards (never writes `*.cor` or `problem.yml`).
 - **Visual PDF review:** Inspect `.pbm` PDF statements, LaTeX source, and solutions locally (`pedit viewer`) or in the browser on GitHub Pages (**Open `.pbm` from PC** / drag-and-drop).
 
 ---
@@ -57,7 +57,7 @@ bun run src/index.ts edit ./sum-evens.pbm "Add an empty array edge case to the s
 |---|---|---|
 | **Role** | Deterministic build, test, PDF, lint, upload | AI authoring, editing & PDF viewer |
 | **Model** | Fixed Jutge API (`openai/gpt-6-luna`) | OpenRouter SDK (default `openai/gpt-4o-mini`) |
-| **Prompts** | Hardcoded | External `spec/` & `skills/` |
+| **Prompts** | Hardcoded | Self-contained `pedit/skills/` |
 | **Loop** | One-shot | Closed-loop `jtk` retries (blocks `*.cor`/`problem.yml` writes) |
 
 ---
@@ -113,7 +113,7 @@ rm -rf /tmp/test-sum.pbm
 - `src/jtk.ts` — Subprocess wrapper for unmodified `jtk` and `bun run generate.ts`.
 - `src/pbm.ts` — `.pbm` scanner and write guard (`assertSafeRelativePath`).
 - `src/pdf.ts` — `jtk make pdf` runner + headless Chrome HTML-to-PDF fallback.
-- `src/ai.ts` — `@openrouter/sdk` client, hidden `spec/` & `skills/` prompt loader, and closed-loop retry engine.
+- `src/ai.ts` — `@openrouter/sdk` client, self-contained `pedit/skills/` prompt loader, and closed-loop retry engine.
 - `src/viewer-server.ts` & `src/export-static.ts` — Local Bun server and static Pages exporter.
 - `public/index.html` — Unified MVP single-page UI (CLI at top, 3-tab PDF Viewer below).
 - `tests/pedit.test.ts` — Unit and CLI MVP smoke tests (`bun test`).
