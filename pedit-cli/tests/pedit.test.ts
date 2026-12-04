@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadSkillsPrompt, loadSystemPrompt } from "../src/ai.ts";
+import { loadSkillsPrompt, loadSystemPrompt, saveApiKey } from "../src/ai.ts";
 import {
   applyFileWrites,
   assertSafeRelativePath,
@@ -66,7 +66,7 @@ describe("pedit pbm helpers", () => {
     });
     expect(proc.exitCode).toBe(0);
     const out = proc.stdout.toString();
-    for (const cmd of ["list", "status", "show", "build", "pdf", "lint", "models", "create", "edit"]) {
+    for (const cmd of ["login", "list", "status", "show", "build", "pdf", "lint", "models", "create", "edit"]) {
       expect(out).toContain(`pedit ${cmd}`);
     }
     for (const deferred of ["pedit viewer", "pedit chat", "pedit presets", "pedit verify", "pedit clean", "pedit meta", "pedit handler"]) {
@@ -81,5 +81,16 @@ describe("pedit pbm helpers", () => {
     const sys = loadSystemPrompt();
     expect(sys).toContain("Output Contract");
     expect(sys).toContain("*.cor");
+  });
+
+  test("saveApiKey writes OPENROUTER_API_KEY and rejects placeholders", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pedit-env-"));
+    tempDirs.push(dir);
+    const envPath = join(dir, ".pedit.env");
+
+    expect(() => saveApiKey("your-key", envPath)).toThrow();
+    const res = saveApiKey("sk-or-v1-test1234567890", envPath);
+    expect(res.masked).toBe("sk-or-...7890");
+    expect(readFileSync(envPath, "utf8")).toBe("OPENROUTER_API_KEY=sk-or-v1-test1234567890\n");
   });
 });

@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { OpenRouter } from "@openrouter/sdk";
 import { jtkLint, jtkMake, runGenerator, type CmdResult } from "./jtk.ts";
@@ -58,6 +59,33 @@ export interface ClosedLoopResult {
   error?: string;
 }
 
+function parseEnvKeyFromFile(filePath: string): string | undefined {
+  if (!existsSync(filePath)) return undefined;
+  const text = readFileSync(filePath, "utf8");
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*["']?([^"'\s#]+)["']?/.exec(line);
+    if (m) return m[1];
+  }
+  return undefined;
+}
+
+export function getGlobalEnvPath(): string {
+  return join(homedir(), ".pedit.env");
+}
+
+export function saveApiKey(rawKey: string, envPath = getGlobalEnvPath()): { path: string; masked: string } {
+  const key = rawKey.trim().replace(/^["']|["']$/g, "");
+  if (!key || /^your[-_]?key/i.test(key)) {
+    throw new Error("Provide a valid OpenRouter API key (not empty or placeholder).");
+  }
+  writeFileSync(envPath, `OPENROUTER_API_KEY=${key}\n`, { encoding: "utf8", mode: 0o600 });
+  try {
+    chmodSync(envPath, 0o600);
+  } catch { }
+  const masked = key.length > 10 ? `${key.slice(0, 6)}...${key.slice(-4)}` : "***";
+  return { path: envPath, masked };
+}
+
 function findEnvKey(): string | undefined {
   if (process.env.OPENROUTER_API_KEY) return process.env.OPENROUTER_API_KEY;
   if (
@@ -68,19 +96,13 @@ function findEnvKey(): string | undefined {
   }
   let cur = resolve(process.cwd());
   for (let i = 0; i < 6; i++) {
-    const envPath = join(cur, ".env");
-    if (existsSync(envPath)) {
-      const text = readFileSync(envPath, "utf8");
-      for (const line of text.split(/\r?\n/)) {
-        const m = /^\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*["']?([^"'\s#]+)["']?/.exec(line);
-        if (m) return m[1];
-      }
-    }
+    const found = parseEnvKeyFromFile(join(cur, ".env"));
+    if (found) return found;
     const parent = dirname(cur);
     if (parent === cur) break;
     cur = parent;
   }
-  return undefined;
+  return parseEnvKeyFromFile(getGlobalEnvPath());
 }
 
 export function loadSkillsPrompt(skillsDir?: string): string {
@@ -143,7 +165,7 @@ async function callOpenRouter(
   const apiKey = findEnvKey();
   if (!apiKey || /^your[-_]?key/i.test(apiKey.trim())) {
     throw new Error(
-      'OPENROUTER_API_KEY is not set (or still uses a placeholder). Run export OPENROUTER_API_KEY="sk-or-..." or add it to .env. Non-AI commands (list, status, show, build, pdf, lint, viewer) work without a key.',
+      'OPENROUTER_API_KEY is not set. Run `pedit login "<your-openrouter-key>"` (or export OPENROUTER_API_KEY). Non-AI commands (list, status, show, build, pdf, lint) work without a key.',
     );
   }
   const client = new OpenRouter({ apiKey });

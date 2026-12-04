@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { CHEAP_MODELS, DEFAULT_MODEL, runClosedLoopAi } from "./ai.ts";
+import { createInterface } from "node:readline/promises";
+import { CHEAP_MODELS, DEFAULT_MODEL, runClosedLoopAi, saveApiKey } from "./ai.ts";
 import { jtkLint, jtkMake, runGenerator } from "./jtk.ts";
 import { buildProblemPdfs } from "./pdf.ts";
 import { discoverProblems, inspectProblem } from "./pbm.ts";
@@ -71,6 +72,7 @@ Deterministic jtk wrappers:
   pedit lint <problem.pbm> [--json]              Run jtk lint
 
 AI commands (OpenRouter SDK, closed-loop with jtk):
+  pedit login [<api-key>]                        Save OpenRouter API key locally (~/.pedit.env)
   pedit models [--json]                          List recommended models (default: ${DEFAULT_MODEL})
   pedit create <dir.pbm> "<idea>" [--model <id>] [--json]
   pedit edit <dir.pbm> "<instruction>" [--model <id>] [--json]`;
@@ -83,6 +85,18 @@ async function main() {
 
   if (!cmd || flags.help || cmd === "help") {
     console.log(helpText());
+    return;
+  }
+
+  if (cmd === "login") {
+    let key = typeof flags.key === "string" ? flags.key : positional[1];
+    if (!key) {
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      key = await rl.question("Enter OpenRouter API key: ");
+      rl.close();
+    }
+    const saved = saveApiKey(key);
+    printResult(asJson, { ok: true, ...saved }, `Saved OpenRouter API key (${saved.masked}) to ${saved.path}`);
     return;
   }
 

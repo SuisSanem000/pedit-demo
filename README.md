@@ -39,7 +39,7 @@
 | **Safety Guards** | Generates `.cor`, reads `problem.yml` | Never writes `*.cor` or `problem.yml`; blocks reading `problem.yml` |
 | **PDF Fallback** | `jtk make pdf` only | `jtk make pdf` + automatic headless Chrome HTML-to-PDF fallback |
 
-#### `pedit-cli` Commands (9 MVP Commands)
+#### `pedit-cli` Commands (10 MVP Commands)
 
 | Group | Command | What it does |
 |---|---|---|
@@ -47,6 +47,7 @@
 | **Inspect** | `pedit status <problem.pbm> [--json]` | Show languages, PDFs, solutions, tests |
 | **Inspect** | `pedit show <problem.pbm> [file] [--json]` | Print summary or file (blocks `problem.yml`) |
 | **Wrap `jtk`** | `pedit build\|pdf\|lint <problem.pbm> [--json]` | Run `generate.ts` + unmodified `jtk` |
+| **AI** | `pedit login [<api-key>]` | Save OpenRouter API key locally (`~/.pedit.env`) |
 | **AI** | `pedit models [--json]` | List supported OpenRouter models |
 | **AI** | `pedit create <dir.pbm> "<idea>" [--model <id>] [--json]` | Create, build, and lint a new `.pbm` |
 | **AI** | `pedit edit <dir.pbm> "<instruction>" [--model <id>] [--json]` | Edit, rebuild, and lint an existing `.pbm` |
@@ -113,10 +114,10 @@ Verify that `pedit show` blocks reading `problem.yml`:
 bun run src/index.ts show ../demo-problems/sum-evens.pbm problem.yml
 ```
 
-Test AI creation and editing (requires a real `OPENROUTER_API_KEY`):
+Save your OpenRouter API key once, then run AI creation and editing:
 
 ```bash
-export OPENROUTER_API_KEY="<your-openrouter-key>"
+bun run src/index.ts login "<your-openrouter-key>"
 bun run src/index.ts create /tmp/test-sum.pbm "Read two integers a and b and print a+b." --json
 bun run src/index.ts edit /tmp/test-sum.pbm "Add edge case samples for zero and negative numbers." --json
 rm -rf /tmp/test-sum.pbm
