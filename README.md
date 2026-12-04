@@ -22,7 +22,7 @@
 ### 1.1 `pedit-cli` (Tool 1)
 
 - **What it is:** A standalone command-line tool to create, edit, inspect, build, and lint Jutge `.pbm` problems with AI, keeping `jtk` completely unchanged.
-- **What I built (Nov 12 meeting goals):**
+- **What I built (last meeting goals):**
   - Wrapped `jtk` (`build`, `pdf`, `lint`) as the deterministic backend.
   - Integrated `@openrouter/sdk` (default `openai/gpt-4o-mini`, also Gemini Flash Lite and DeepSeek v3).
   - Moved long rules out of user prompts into self-contained `pedit-cli/skills/` Markdown files (`system-prompt.md`, `authoring-skill.md`, `pedagogy-and-cpp.md`).

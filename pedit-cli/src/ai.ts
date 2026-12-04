@@ -14,7 +14,7 @@ export interface ModelInfo {
 export const CHEAP_MODELS: ModelInfo[] = [
   { id: "openai/gpt-4o-mini", note: "Default ultra-low-cost reliable JSON model" },
   { id: "google/gemini-2.5-flash-lite", note: "Ultra-low-cost fast Gemini model" },
-  { id: "deepseek/deepseek-chat-v3-0324", note: "DeepSeek model (per Nov 12 meeting)" },
+  { id: "deepseek/deepseek-chat-v3-0324", note: "DeepSeek model (per last meeting)" },
 ];
 
 export const DEFAULT_MODEL = process.env.PEDIT_MODEL || CHEAP_MODELS[0].id;
