@@ -82,9 +82,9 @@ cd ~/Downloads/pedit && bun install
 bun test
 bun run src/index.ts --help
 bun run src/index.ts list --dir .. --json
-bun run src/index.ts show ../generated-demo/sum-evens.pbm problem.en.tex
-bun run src/index.ts build ../generated-demo/sum-evens.pbm --json
-bun run src/index.ts lint ../generated-demo/sum-evens.pbm --json
+bun run src/index.ts show ../demo-problems/sum-evens.pbm problem.en.tex
+bun run src/index.ts build ../demo-problems/sum-evens.pbm --json
+bun run src/index.ts lint ../demo-problems/sum-evens.pbm --json
 bun run src/index.ts viewer --dir .. --port 3456
 ```
 
@@ -100,7 +100,7 @@ rm -rf /tmp/test-sum.pbm
 
 ---
 
-## Phase 03 Roadmap (Next Week)
+## Phase 03 Roadmap (Finishing Dec 13, 2026)
 
 - **CLI completions:** Multi-turn `pedit chat`, teacher presets (`pedit presets` / `--preset`), deterministic helpers (`meta`, `handler`, `verify`, `clean`), Jutge API routing, and `no_main` multi-language templates.
 - **PDF Viewer completions:** **Samples**, **Handler & Meta**, and **Logs** tabs; live `Rebuild PDF` / `jtk make` / `jtk lint` toolbar actions; improved offline LaTeX-to-PDF rendering; and live file watching.

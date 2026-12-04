@@ -87,6 +87,7 @@ export function loadSkillsPrompt(editorRoot?: string): string {
   const candidates = [
     editorRoot,
     resolve(import.meta.dir, "../.."),
+    resolve(import.meta.dir, "../../../../resources/problem-editor"),
     resolve(process.cwd()),
   ].filter(Boolean) as string[];
 
