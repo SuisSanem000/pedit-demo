@@ -66,10 +66,10 @@ describe("pedit pbm helpers", () => {
     });
     expect(proc.exitCode).toBe(0);
     const out = proc.stdout.toString();
-    for (const cmd of ["list", "status", "show", "build", "pdf", "lint", "models", "create", "edit", "viewer"]) {
+    for (const cmd of ["list", "status", "show", "build", "pdf", "lint", "models", "create", "edit"]) {
       expect(out).toContain(`pedit ${cmd}`);
     }
-    for (const deferred of ["pedit chat", "pedit presets", "pedit verify", "pedit clean", "pedit meta", "pedit handler"]) {
+    for (const deferred of ["pedit viewer", "pedit chat", "pedit presets", "pedit verify", "pedit clean", "pedit meta", "pedit handler"]) {
       expect(out).not.toContain(deferred);
     }
   });

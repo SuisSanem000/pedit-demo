@@ -4,7 +4,6 @@ import { resolve } from "node:path";
 import { CHEAP_MODELS, DEFAULT_MODEL, runClosedLoopAi } from "./ai.ts";
 import { jtkLint, jtkMake, runGenerator } from "./jtk.ts";
 import { buildProblemPdfs } from "./pdf.ts";
-import { startViewerServer } from "./viewer-server.ts";
 import { discoverProblems, inspectProblem } from "./pbm.ts";
 
 interface ParsedArgs {
@@ -59,7 +58,7 @@ function printResult(asJson: boolean, data: unknown, humanText?: string) {
 }
 
 function helpText(): string {
-  return `pedit (MVP) — AI-assisted Jutge problem editor CLI & PDF Viewer (wraps unmodified jtk)
+  return `pedit-cli (MVP) — AI-assisted Jutge problem editor CLI (wraps unmodified jtk)
 
 Usage:
   pedit list [--dir <path>] [--json]             Discover .pbm problem folders
@@ -74,10 +73,7 @@ Deterministic jtk wrappers:
 AI commands (OpenRouter SDK, closed-loop with jtk):
   pedit models [--json]                          List recommended models (default: ${DEFAULT_MODEL})
   pedit create <dir.pbm> "<idea>" [--model <id>] [--json]
-  pedit edit <dir.pbm> "<instruction>" [--model <id>] [--json]
-
-Web PDF Viewer:
-  pedit viewer [--dir <path>] [--port 3456]      Start local PDF Problem Viewer server`;
+  pedit edit <dir.pbm> "<instruction>" [--model <id>] [--json]`;
 }
 
 async function main() {
@@ -96,13 +92,6 @@ async function main() {
       { default: DEFAULT_MODEL, models: CHEAP_MODELS },
       CHEAP_MODELS.map((m) => `- ${m.id}${m.id === DEFAULT_MODEL ? " (default)" : ""}: ${m.note}`).join("\n"),
     );
-    return;
-  }
-
-  if (cmd === "viewer") {
-    const dir = typeof flags.dir === "string" ? resolve(flags.dir) : undefined;
-    const port = typeof flags.port === "string" ? Number(flags.port) : undefined;
-    startViewerServer({ port, rootDir: dir });
     return;
   }
 

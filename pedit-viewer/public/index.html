@@ -373,9 +373,9 @@
 
 <body>
   <header>
-    <h1><code>pedit</code> CLI &amp; Problem PDF Viewer <span class="badge" id="modeBadge">Loading...</span></h1>
+    <h1><code>pedit-viewer</code> &amp; <code>pedit-cli</code> <span class="badge" id="modeBadge">Loading...</span></h1>
     <div class="group">
-      <a class="btn primary" href="./pedit.tar.gz" download>Download CLI (pedit.tar.gz)</a>
+      <a class="btn primary" href="./pedit-cli.tar.gz" download>Download CLI (pedit-cli.tar.gz)</a>
       <a class="btn" href="#viewer">Jump to PDF Viewer</a>
     </div>
   </header>
@@ -384,23 +384,23 @@
     <div class="card">
       <div class="cli-top">
         <div>
-          <h2><code>pedit</code> CLI — AI Problem Editor on Top of Unmodified <code>jtk</code></h2>
-          <p>Uses OpenRouter (default <code>openai/gpt-4o-mini</code>), self-contained <code>pedit/skills/</code> prompts, and closed-loop
+          <h2><code>pedit-cli</code> — AI Problem Editor on Top of Unmodified <code>jtk</code></h2>
+          <p>Uses OpenRouter (default <code>openai/gpt-4o-mini</code>), self-contained <code>pedit-cli/skills/</code> prompts, and closed-loop
             <code>jtk</code> verification (never writes <code>*.cor</code>).
           </p>
         </div>
         <div class="group">
-          <a class="btn primary" href="./pedit.tar.gz" download>Download CLI (pedit.tar.gz)</a>
+          <a class="btn primary" href="./pedit-cli.tar.gz" download>Download CLI (pedit-cli.tar.gz)</a>
         </div>
       </div>
 
       <details>
-        <summary>Quickstart Commands (CLI + Local Viewer)</summary>
+        <summary>Quickstart Commands (Separate CLI &amp; Local Viewer)</summary>
         <div class="cli-grid">
-          <pre>cd ~/Downloads/pedit &amp;&amp; bun install
+          <pre>cd ~/Downloads/pedit-cli &amp;&amp; bun install
 bun run src/index.ts --help
 bun run src/index.ts list --dir .. --json
-bun run src/index.ts viewer --dir .. --port 3456</pre>
+cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456</pre>
           <table>
             <thead>
               <tr>
@@ -423,7 +423,7 @@ bun run src/index.ts viewer --dir .. --port 3456</pre>
               <tr>
                 <td><strong>Prompts</strong></td>
                 <td>Hardcoded</td>
-                <td>Self-contained <code>pedit/skills/</code></td>
+                <td>Self-contained <code>pedit-cli/skills/</code></td>
               </tr>
               <tr>
                 <td><strong>Loop</strong></td>

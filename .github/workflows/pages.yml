@@ -21,14 +21,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
 
-      - name: Install pedit dependencies
-        run: bun install --cwd pedit
+      - name: Install pedit-viewer dependencies
+        run: bun install --cwd pedit-viewer
 
       - name: Build unified static site
         run: |
           rm -rf _site
-          PEDIT_PROBLEMS_DIR="$PWD/demo-problems" bun run pedit/src/export-static.ts _site
-          tar --exclude='node_modules' --exclude='.env*' -czf _site/pedit.tar.gz pedit
+          PEDIT_PROBLEMS_DIR="$PWD/demo-problems" bun run pedit-viewer/src/export-static.ts _site
+          tar --exclude='node_modules' --exclude='.env*' -czf _site/pedit-cli.tar.gz pedit-cli
 
       - uses: actions/upload-pages-artifact@v3
         with:

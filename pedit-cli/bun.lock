@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "pedit",
+      "name": "pedit-cli",
       "dependencies": {
         "@openrouter/sdk": "latest",
         "yaml": "^2.7.0",
@@ -14,7 +14,7 @@
     },
   },
   "packages": {
-    "@openrouter/sdk": ["@openrouter/sdk@1.5.142", "", { "dependencies": { "zod": "^3.25.0 || ^4.0.0" }, "hasInstallScript": true }, "sha512-JC0i3krlZ437rB6mx6bC0e9KXnyp6bs3cDQd7qnKrUkNvwSGBotNIWAIrSKe1wYCm/gHZZ/K072lklRAxLonZw=="],
+    "@openrouter/sdk": ["@openrouter/sdk@1.5.177", "", { "dependencies": { "zod": "^3.25.0 || ^4.0.0" }, "hasInstallScript": true }, "sha512-JahduS0ZEQ8TZhWlS9+1TirkS64zh+f7xqcrIyN1rSjZFISJO9KDqLoFXjkxD2lfl0iF1pNhwD3OPYWiLiGMpQ=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 

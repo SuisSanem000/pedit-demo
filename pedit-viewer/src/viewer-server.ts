@@ -87,5 +87,12 @@ export function startViewerServer(opts?: { port?: number; rootDir?: string }) {
 }
 
 if (import.meta.main) {
-  startViewerServer();
+  const args = process.argv.slice(2);
+  let rootDir: string | undefined;
+  let port: number | undefined;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--dir" && args[i + 1]) rootDir = resolve(args[++i]);
+    else if (args[i] === "--port" && args[i + 1]) port = Number(args[++i]);
+  }
+  startViewerServer({ port, rootDir });
 }

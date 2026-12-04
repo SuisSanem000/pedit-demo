@@ -1,15 +1,13 @@
 {
-  "name": "pedit",
+  "name": "pedit-cli",
   "version": "0.2.0",
-  "description": "Unified AI-assisted Jutge problem editor CLI and Problem PDF Viewer wrapping unmodified jtk",
+  "description": "AI-assisted Jutge problem editor CLI wrapping unmodified jtk",
   "type": "module",
   "bin": {
     "pedit": "./src/index.ts"
   },
   "scripts": {
     "dev": "bun run src/index.ts",
-    "viewer": "bun run src/viewer-server.ts",
-    "export": "bun run src/export-static.ts",
     "test": "bun test"
   },
   "dependencies": {
