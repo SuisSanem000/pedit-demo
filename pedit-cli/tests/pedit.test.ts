@@ -2,7 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadSkillsPrompt, loadSystemPrompt, saveApiKey } from "../src/ai.ts";
+import { loadSkillsPrompt, loadSystemPrompt, saveApiKey, EDIT_PRESETS } from "../src/ai.ts";
+import { previewProposedWrites } from "../src/diff.ts";
 import {
   applyFileWrites,
   assertSafeRelativePath,
@@ -60,18 +61,66 @@ describe("pedit pbm helpers", () => {
     expect(found[0].name).toBe("demo-prob.pbm");
   });
 
-  test("CLI MVP --help exposes only core MVP commands", () => {
+  test("CLI v2 --help exposes v2 commands", () => {
     const proc = Bun.spawnSync(["bun", "run", "src/index.ts", "--help"], {
       cwd: join(import.meta.dir, ".."),
     });
     expect(proc.exitCode).toBe(0);
     const out = proc.stdout.toString();
-    for (const cmd of ["login", "list", "status", "show", "build", "pdf", "lint", "models", "create", "edit"]) {
+    for (const cmd of [
+      "login",
+      "list",
+      "status",
+      "show",
+      "build",
+      "pdf",
+      "lint",
+      "verify",
+      "clean",
+      "meta",
+      "handler",
+      "models",
+      "presets",
+      "create",
+      "edit",
+      "chat",
+    ]) {
       expect(out).toContain(`pedit ${cmd}`);
     }
-    for (const deferred of ["pedit viewer", "pedit chat", "pedit presets", "pedit verify", "pedit clean", "pedit meta", "pedit handler"]) {
-      expect(out).not.toContain(deferred);
-    }
+    expect(out).toContain("--dry-run");
+    expect(out).toContain("--preset");
+  });
+
+  test("previewProposedWrites generates unified diff and blocks protected files", () => {
+    const base = mkdtempSync(join(tmpdir(), "pedit-diff-"));
+    tempDirs.push(base);
+    applyFileWrites(base, {
+      "solution.cc": "#include <iostream>\nint main(){return 0;}\n",
+    });
+
+    const diff = previewProposedWrites(
+      base,
+      {
+        "solution.cc": "#include <iostream>\nint main(){\n  std::cout << 1;\n  return 0;\n}\n",
+        "sample-1.inp": "42\n",
+      },
+      true,
+    );
+    expect(diff.summaries.length).toBe(2);
+    expect(diff.summaries[0].added).toBeGreaterThan(0);
+    expect(diff.summaries[1].isNew).toBe(true);
+    expect(diff.text).toContain("+++ sample-1.inp");
+    expect(() => previewProposedWrites(base, { "sample-1.cor": "bad" }, true)).toThrow();
+  });
+
+  test("presets command outputs built-in teacher presets as JSON", () => {
+    const proc = Bun.spawnSync(["bun", "run", "src/index.ts", "presets", "--json"], {
+      cwd: join(import.meta.dir, ".."),
+    });
+    expect(proc.exitCode).toBe(0);
+    const parsed = JSON.parse(proc.stdout.toString());
+    expect(Array.isArray(parsed.presets)).toBe(true);
+    expect(parsed.presets.length).toBe(Object.keys(EDIT_PRESETS).length);
   });
 
   test("loads self-contained skills and system prompt from pedit/skills/", () => {

@@ -1,23 +1,96 @@
-# `pedit-cli` & `pedit-viewer` — Jutge Problem Authoring Tools (MVP)
+# `pedit-cli` & `pedit-viewer` — Jutge Problem Authoring Tools
 
 > Two separate, self-contained tools built on top of unmodified `jtk` (`4.4.50`): **`pedit-cli/`** (AI problem editor CLI) and **`pedit-viewer/`** (Problem PDF Viewer).  
 > **Live Demo:** [pedit-viewer & pedit-cli](https://suissanem000.github.io/pedit-demo/) • **Demo Repo:** [SuisSanem000/pedit-demo](https://github.com/SuisSanem000/pedit-demo)
 
 ## Table of Contents
 
-- [1. Tools, Features & Behind the Scenes](#1-tools-features--behind-the-scenes)
-  - [1.1 `pedit-cli` (Tool 1)](#11-pedit-cli-tool-1)
-  - [1.2 `pedit-viewer` (Tool 2)](#12-pedit-viewer-tool-2)
-- [2. How to Check & Run Both Tools](#2-how-to-check--run-both-tools)
-  - [2.1 Checking `pedit-cli`](#21-checking-pedit-cli)
-  - [2.2 Checking `pedit-viewer`](#22-checking-pedit-viewer)
-- [3. Next Steps (Final Phase — Finishing Dec 13, 2026)](#3-next-steps-final-phase--finishing-dec-13-2026)
-  - [3.1 `pedit-cli` Next Steps](#31-pedit-cli-next-steps)
-  - [3.2 `pedit-viewer` Next Steps](#32-pedit-viewer-next-steps)
+- [v2 — Presentation & Full-Feature Release (December 11, 2026)](#v2--presentation--full-feature-release-december-11-2026)
+  - [1. Tools, Features & Behind the Scenes (v2)](#1-tools-features--behind-the-scenes-v2)
+  - [2. How to Check & Run Both Tools (v2)](#2-how-to-check--run-both-tools-v2)
+  - [3. Release Notes (v2)](#3-release-notes-v2)
+- [v1 — Initial MVP (December 4, 2026)](#v1--initial-mvp-december-4-2026)
+  - [1. Tools, Features & Behind the Scenes](#1-tools-features--behind-the-scenes)
+  - [2. How to Check & Run Both Tools](#2-how-to-check--run-both-tools)
+  - [3. Next Steps (Final Phase — Finishing Dec 13, 2026)](#3-next-steps-final-phase--finishing-dec-13-2026)
 
 ---
 
-## 1. Tools, Features & Behind the Scenes
+## v2 — Presentation & Full-Feature Release (December 11, 2026)
+
+### 1. Tools, Features & Behind the Scenes (v2)
+
+#### 1.1 `pedit-cli` (v2 Additions)
+
+- **Interactive `pedit chat` + Diff Preview (`--dry-run`):**
+  - Multi-turn conversational editing (`pedit chat <dir.pbm> [--model <id>]`) with slash commands (`/status`, `/presets`, `/preset <name> [extra]`, `/help`, `/exit`).
+  - Colorized line-level unified diff preview (`src/diff.ts`) with `[y/N]` confirmation before writing files and running `jtk make` + `jtk pdf` + `jtk lint`.
+  - `--dry-run` flag on `pedit create` and `pedit edit` to preview proposed diffs without modifying disk.
+- **Teacher Presets (`pedit presets` + `--preset`):**
+  - Built-in presets (`add-edge-tests`, `add-slow-solution`, `tighten-constraints`, `translate-es`, `translate-ca`, `fix-lint`) usable via `pedit edit --preset <name>` or `/preset <name>` in chat.
+- **Deterministic Helpers & Polished Terminal Output:**
+  - Added `pedit verify`, `pedit clean`, `pedit meta`, and `pedit handler` (all supporting `--json`).
+  - Dependency-free ANSI color output for human mode (auto-disabled under `--json` or `NO_COLOR`).
+
+| New v2 Command / Flag | What it does |
+|---|---|
+| `pedit chat <dir.pbm> [--model <id>]` | Multi-turn AI editor with diff preview & `[y/N]` confirmation |
+| `pedit presets [--json]` | List built-in teacher edit presets |
+| `pedit edit ... --preset <name> [--dry-run]` | Apply a teacher preset and/or preview diff without writing |
+| `pedit verify <problem.pbm> [sol...] [--json]` | Run `jtk verify` (defaults to all detected solutions) |
+| `pedit clean <problem.pbm> [--json]` | Run `jtk clean` |
+| `pedit meta <problem.pbm> --lang <cc> [...]` | Deterministically update `problem.<lang>.yml` |
+| `pedit handler <problem.pbm> [...]` | Deterministically update `handler.yml` |
+
+#### 1.2 `pedit-viewer` (v2 Additions)
+
+- **6-Tab Inspector & Copy / Theme Controls:**
+  - Expanded from 3 tabs to 6 tabs: **`1. PDF Statement`**, **`2. Samples`** (side-by-side `.inp` / `.cor` cards with Copy buttons), **`3. LaTeX`** (with Copy button), **`4. Solution`** (multi-solution selector + Copy button), **`5. Handler & Meta`** (structured badges & YAML cards), and **`6. Logs`** (live `jtk` output).
+  - Persisted **Dark / Light Mode** toggle (`t` shortcut).
+- **Side-by-Side Split View & Live Server `jtk` Sync:**
+  - **Split View (`s` shortcut):** View `PDF Statement` side-by-side with `Samples`, `LaTeX`, `Solution`, `Handler & Meta`, or `Logs` in both static GitHub Pages and local server mode.
+  - **Live Server Action Bar (`POST /api/problems/:id/action`):** Run **Rebuild PDF**, **`jtk make`**, **`jtk lint`**, and **`jtk verify`** directly from the browser toolbar.
+  - **Auto-Refresh (`fs.watch` + SSE `/api/events`):** Automatically refreshes the viewer when CLI edits change `.pbm` files locally (`Live Sync` badge).
+- **Upgraded Client-Side LaTeX & Keyboard Shortcuts:**
+  - Enhanced browser-side KaTeX/`html2pdf.js` renderer for `\Scoring`, `tabular`, `verbatim`, `%` comments, and line breaks.
+  - Keyboard shortcuts (`/` search, `j`/`k` navigate, `1`–`6` tabs, `s` Split View, `t` Dark Mode, `?` help).
+
+### 2. How to Check & Run Both Tools (v2)
+
+#### 2.1 Checking `pedit-cli` (v2)
+
+```bash
+cd pedit-cli && bun test   # 7 pass, 0 fail
+bun run src/index.ts --help
+bun run src/index.ts presets --json
+bun run src/index.ts verify ../demo-problems/sum-evens.pbm --json
+```
+
+With an OpenRouter API key saved (`pedit login "<key>"`):
+
+```bash
+bun run src/index.ts edit ../demo-problems/sum-evens.pbm --preset add-edge-tests --dry-run
+bun run src/index.ts chat ../demo-problems/sum-evens.pbm
+```
+
+#### 2.2 Checking `pedit-viewer` (v2)
+
+```bash
+cd pedit-viewer && bun run src/viewer-server.ts --dir ../demo-problems --port 3456
+```
+
+- Open `http://localhost:3456` (or the live GitHub Pages demo), toggle **Split View** (`s`) and **Dark Mode** (`t`), inspect all 6 tabs, and in local server mode test **Rebuild PDF**, **`jtk make`**, **`jtk lint`**, and **`jtk verify`**.
+
+### 3. Release Notes (v2)
+
+- All v1 safety guards remain enforced (`*.cor` and `problem.yml` never written by AI; `pedit show problem.yml` and path traversal blocked).
+- Ready for supervisor review and live testing on `SuisSanem000/pedit-demo` before syncing `pedit-cli/` and `pedit-viewer/` into `jutge-org/problem-editor`.
+
+---
+
+## v1 — Initial MVP (December 4, 2026)
+
+### 1. Tools, Features & Behind the Scenes
 
 ### 1.1 `pedit-cli` (Tool 1)
 

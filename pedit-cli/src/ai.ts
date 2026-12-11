@@ -197,6 +197,153 @@ async function callOpenRouter(
   return extractJsonObject(text);
 }
 
+export async function proposeAiEdits(opts: {
+  mode: "create" | "edit";
+  pbmDir: string;
+  prompt: string;
+  model?: string;
+  history?: Array<{ role: "user" | "assistant"; content: string }>;
+}): Promise<{
+  ok: boolean;
+  model: string;
+  summary: string;
+  runGenerator: boolean;
+  writableFiles: Record<string, string>;
+  skippedProtectedFiles: string[];
+  error?: string;
+}> {
+  const model = opts.model || DEFAULT_MODEL;
+  const pbmDir = resolve(opts.pbmDir);
+  const systemPrompt = loadSystemPrompt();
+  const existingFiles = existsSync(pbmDir) ? readProblemContext(pbmDir) : {};
+  const historyBlock = opts.history?.length
+    ? `\nRecent conversation:\n${opts.history
+        .slice(-6)
+        .map((m) => `${m.role.toUpperCase()}: ${m.content}`)
+        .join("\n")}\n`
+    : "";
+
+  const userPrompt = [
+    `Mode: ${opts.mode}`,
+    `Target folder: ${pbmDir}`,
+    historyBlock,
+    `User request: ${opts.prompt}`,
+    Object.keys(existingFiles).length
+      ? `\nExisting files:\n${JSON.stringify(existingFiles, null, 2)}`
+      : "\nFolder is new/empty. Create all required files for a valid `.pbm` problem.",
+  ].join("\n");
+
+  try {
+    const aiResp = await callOpenRouter(model, systemPrompt, userPrompt);
+    const skippedProtectedFiles: string[] = [];
+    const writableFiles: Record<string, string> = {};
+    for (const [k, v] of Object.entries(aiResp.files)) {
+      if (k.endsWith(".cor") || k === "problem.yml") {
+        skippedProtectedFiles.push(k);
+      } else {
+        writableFiles[k] = v;
+      }
+    }
+    return {
+      ok: true,
+      model,
+      summary: aiResp.summary,
+      runGenerator: Boolean(aiResp.runGenerator),
+      writableFiles,
+      skippedProtectedFiles,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      model,
+      summary: "OpenRouter call failed",
+      runGenerator: false,
+      writableFiles: {},
+      skippedProtectedFiles: [],
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function verifyAndFinalizeWrites(opts: {
+  pbmDir: string;
+  model: string;
+  summary: string;
+  runGenerator: boolean;
+  writableFiles: Record<string, string>;
+  skippedProtectedFiles?: string[];
+  maxRetries?: number;
+}): Promise<ClosedLoopResult> {
+  const pbmDir = resolve(opts.pbmDir);
+  const writtenFiles = applyFileWrites(pbmDir, opts.writableFiles);
+  const generator =
+    opts.runGenerator || writtenFiles.includes("generate.ts") ? await runGenerator(pbmDir) : null;
+  const make = await jtkMake(pbmDir, ["all"]);
+  const pdf = make.ok ? await buildProblemPdfs(pbmDir) : undefined;
+  const lint = make.ok ? await jtkLint(pbmDir) : undefined;
+
+  const step1 = {
+    attempt: 1,
+    summary: opts.summary,
+    writtenFiles,
+    skippedProtectedFiles: opts.skippedProtectedFiles?.length ? opts.skippedProtectedFiles : undefined,
+    generator,
+    make,
+    pdf,
+    lint,
+  };
+
+  const allOk =
+    (generator === null || generator.ok) &&
+    make.ok &&
+    Boolean(pdf?.ok) &&
+    Boolean(lint?.ok);
+
+  if (allOk) {
+    return {
+      ok: true,
+      model: opts.model,
+      attempts: 1,
+      summary: opts.summary,
+      writtenFiles,
+      steps: [step1],
+    };
+  }
+
+  const errs: string[] = [];
+  if (generator && !generator.ok) errs.push(`generator error:\n${generator.stdout}\n${generator.stderr}`);
+  if (!make.ok) errs.push(`jtk make error:\n${make.stdout}\n${make.stderr}`);
+  if (pdf && !pdf.ok) errs.push(`pdf error:\n${pdf.warnings.join("\n")}\n${pdf.jtkResult.stdout}`);
+  if (lint && !lint.ok) errs.push(`jtk lint error:\n${lint.stdout}\n${lint.stderr}`);
+  const feedback = errs.join("\n---\n").slice(0, 4000);
+
+  if ((opts.maxRetries ?? 2) <= 0) {
+    return {
+      ok: false,
+      model: opts.model,
+      attempts: 1,
+      summary: opts.summary,
+      writtenFiles,
+      steps: [step1],
+      error: feedback || "Closed-loop verification failed.",
+    };
+  }
+
+  const retry = await runClosedLoopAi({
+    mode: "edit",
+    pbmDir,
+    prompt: `Fix these exact build/lint errors from the previous edit (${opts.summary}):\n${feedback}`,
+    model: opts.model,
+    maxRetries: (opts.maxRetries ?? 2) - 1,
+  });
+
+  return {
+    ...retry,
+    attempts: 1 + retry.attempts,
+    steps: [step1, ...retry.steps],
+  };
+}
+
 export async function runClosedLoopAi(opts: {
   mode: "create" | "edit";
   pbmDir: string;

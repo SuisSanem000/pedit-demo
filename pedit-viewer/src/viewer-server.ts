@@ -1,13 +1,42 @@
 #!/usr/bin/env bun
-import { existsSync } from "node:fs";
+import { existsSync, watch } from "node:fs";
 import { join, resolve } from "node:path";
 import indexHtml from "../public/index.html" with { type: "text" };
+import { jtkLint, jtkMake, jtkVerify, runGenerator } from "./jtk.ts";
 import { discoverProblems, inspectProblem, readProblemContext } from "./pbm.ts";
 import { buildProblemPdfs } from "./pdf.ts";
 
 export function startViewerServer(opts?: { port?: number; rootDir?: string }) {
   const port = opts?.port ?? Number(process.env.PORT || 3456);
   const rootDir = resolve(opts?.rootDir || process.env.PEDIT_PROBLEMS_DIR || join(import.meta.dir, "../.."));
+  const sseClients = new Set<ReadableStreamDefaultController<Uint8Array>>();
+  const encoder = new TextEncoder();
+
+  function broadcastEvent(event: string, payload: Record<string, unknown>) {
+    const chunk = encoder.encode(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+    for (const controller of sseClients) {
+      try {
+        controller.enqueue(chunk);
+      } catch {
+        sseClients.delete(controller);
+      }
+    }
+  }
+
+  let watchTimer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    watch(rootDir, { recursive: true }, (_eventType, filename) => {
+      if (!filename) return;
+      const name = String(filename);
+      if (name.includes("node_modules") || name.includes(".git") || name.includes("jtk-")) return;
+      if (watchTimer) clearTimeout(watchTimer);
+      watchTimer = setTimeout(() => {
+        broadcastEvent("problem-changed", { file: name, ts: Date.now() });
+      }, 300);
+    });
+  } catch {
+    // Recursive watch may not be supported on some filesystems
+  }
 
   function json(data: unknown, status = 200): Response {
     return new Response(JSON.stringify(data, null, 2), {
@@ -68,6 +97,63 @@ export function startViewerServer(opts?: { port?: number; rootDir?: string }) {
             "Content-Disposition": `inline; filename="${p.name}.${reqLang}.pdf"`,
           },
         });
+      }
+
+      if (pathname === "/api/events" && req.method === "GET") {
+        let ctrl: ReadableStreamDefaultController<Uint8Array> | null = null;
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            ctrl = controller;
+            sseClients.add(controller);
+            controller.enqueue(encoder.encode(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`));
+          },
+          cancel() {
+            if (ctrl) sseClients.delete(ctrl);
+          },
+        });
+        return new Response(stream, {
+          headers: {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache",
+            Connection: "keep-alive",
+          },
+        });
+      }
+
+      const actionMatch = /^\/api\/problems\/([^/]+)\/action$/.exec(pathname);
+      if (actionMatch && req.method === "POST") {
+        const id = decodeURIComponent(actionMatch[1]);
+        const p = findById(id);
+        if (!p) return json({ error: "Problem not found" }, 404);
+
+        let body: { action?: string } = {};
+        try {
+          body = (await req.json()) as { action?: string };
+        } catch { }
+        const action = body.action || "make";
+
+        if (action === "pdf") {
+          const pdfRes = await buildProblemPdfs(p.path);
+          broadcastEvent("problem-changed", { id: p.id, action, ts: Date.now() });
+          return json({ action, ...pdfRes }, pdfRes.ok ? 200 : 500);
+        }
+        if (action === "make") {
+          const gen = await runGenerator(p.path);
+          const make = await jtkMake(p.path, ["all"]);
+          const ok = (gen === null || gen.ok) && make.ok;
+          broadcastEvent("problem-changed", { id: p.id, action, ts: Date.now() });
+          return json({ ok, action, generator: gen, make }, ok ? 200 : 500);
+        }
+        if (action === "lint") {
+          const lint = await jtkLint(p.path);
+          return json({ ok: lint.ok, action, lint }, lint.ok ? 200 : 500);
+        }
+        if (action === "verify") {
+          const sols = p.solutions.length ? p.solutions : ["solution.cc"];
+          const verify = await jtkVerify(p.path, sols);
+          return json({ ok: verify.ok, action, verify }, verify.ok ? 200 : 500);
+        }
+        return json({ error: `Unknown action '${action}'` }, 400);
       }
 
       const filesMatch = /^\/api\/problems\/([^/]+)\/files$/.exec(pathname);

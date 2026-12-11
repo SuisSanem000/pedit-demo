@@ -9,11 +9,37 @@
     :root {
       --bg: #f6f8fa;
       --surface: #ffffff;
+      --surface-alt: #f8fafc;
       --border: #d0d7de;
       --text: #1f2328;
       --muted: #656d76;
       --accent: #0969da;
       --accent-soft: #ddf4ff;
+      --code-bg: #f6f8fa;
+      --ok-bg: #dafbe1;
+      --ok-text: #116329;
+      --warn-bg: #fff8c5;
+      --warn-text: #7d4e00;
+      --err-bg: #ffebe9;
+      --err-text: #cf222e;
+    }
+
+    body.dark {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-alt: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-soft: #1f334d;
+      --code-bg: #0d1117;
+      --ok-bg: #133a20;
+      --ok-text: #7ee787;
+      --warn-bg: #3b2e0c;
+      --warn-text: #f2cc60;
+      --err-bg: #3d1619;
+      --err-text: #ff7b72;
     }
 
     * {
@@ -102,7 +128,8 @@
     pre {
       margin: 0;
       padding: 0.8rem 0.95rem;
-      background: #f6f8fa;
+      background: var(--code-bg);
+      color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
       overflow-x: auto;
@@ -125,7 +152,103 @@
     }
 
     th {
-      background: #f6f8fa;
+      background: var(--code-bg);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 0.14rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .pill.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: transparent;
+    }
+
+    .pill.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: transparent;
+    }
+
+    .pill.err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: transparent;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      gap: 0.45rem;
+      overflow: auto;
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .sample-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem;
+      background: var(--surface-alt);
+      margin-bottom: 0.7rem;
+    }
+
+    .sample-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      margin-top: 0.45rem;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .meta-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem;
+      background: var(--surface-alt);
+    }
+
+    .meta-card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 0.88rem;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 0.08rem 0.35rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.74rem;
+      background: var(--surface-alt);
     }
 
     details summary {
@@ -161,7 +284,7 @@
       justify-content: space-between;
       gap: 0.75rem;
       flex-wrap: wrap;
-      background: #f8fafc;
+      background: var(--surface-alt);
     }
 
     .layout {
@@ -182,7 +305,7 @@
     .source-bar {
       padding: 0.65rem;
       border-bottom: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--surface-alt);
       font-size: 0.78rem;
       color: var(--muted);
       display: flex;
@@ -373,8 +496,9 @@
 
 <body>
   <header>
-    <h1><code>pedit-viewer</code> &amp; <code>pedit-cli</code> <span class="badge" id="modeBadge">Loading...</span></h1>
+    <h1><code>pedit-viewer</code> &amp; <code>pedit-cli</code> <span class="badge" id="modeBadge">Loading...</span> <span class="badge" id="syncBadge" hidden>Live Sync</span></h1>
     <div class="group">
+      <button class="btn" id="themeToggleBtn" type="button" title="Toggle Dark/Light Theme (t)">Dark Mode</button>
       <a class="btn primary" href="./pedit-cli.tar.gz" download>Download CLI (pedit-cli.tar.gz)</a>
       <a class="btn" href="#viewer">Jump to PDF Viewer</a>
     </div>
@@ -384,9 +508,8 @@
     <div class="card">
       <div class="cli-top">
         <div>
-          <h2><code>pedit-cli</code> — AI Problem Editor on Top of Unmodified <code>jtk</code></h2>
-          <p>Uses OpenRouter (default <code>openai/gpt-4o-mini</code>), self-contained <code>pedit-cli/skills/</code> prompts, and closed-loop
-            <code>jtk</code> verification (never writes <code>*.cor</code>).
+          <h2><code>pedit-cli</code> (v2) — AI Problem Editor on Top of Unmodified <code>jtk</code></h2>
+          <p>OpenRouter SDK (<code>openai/gpt-4o-mini</code>), self-contained <code>pedit-cli/skills/</code>, interactive <code>pedit chat</code> with diff preview, teacher presets, and closed-loop <code>jtk</code> verification (never writes <code>*.cor</code>).
           </p>
         </div>
         <div class="group">
@@ -395,25 +518,26 @@
       </div>
 
       <details>
-        <summary>Quickstart Commands (Separate CLI &amp; Local Viewer)</summary>
+        <summary>Quickstart Commands (v2 CLI &amp; Live Viewer)</summary>
         <div class="cli-grid">
           <pre>cd ~/Downloads/pedit-cli &amp;&amp; bun install
-bun run src/index.ts --help
-bun run src/index.ts list --dir .. --json
+bun run src/index.ts presets
+bun run src/index.ts edit ../demo-problems/sum-evens.pbm --preset add-edge-tests --dry-run
+bun run src/index.ts chat ../demo-problems/sum-evens.pbm
 cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456</pre>
           <table>
             <thead>
               <tr>
                 <th>Dimension</th>
                 <th><code>jtk</code> (Unchanged)</th>
-                <th><code>pedit</code> (New CLI)</th>
+                <th><code>pedit</code> (v2)</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>Role</strong></td>
                 <td>Build, test, PDF, lint, upload</td>
-                <td>AI problem editor + viewer</td>
+                <td>AI chat/presets/diff + 6-tab split viewer</td>
               </tr>
               <tr>
                 <td><strong>Model</strong></td>
@@ -423,12 +547,12 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
               <tr>
                 <td><strong>Prompts</strong></td>
                 <td>Hardcoded</td>
-                <td>Self-contained <code>pedit-cli/skills/</code></td>
+                <td>Self-contained <code>pedit-cli/skills/</code> + presets</td>
               </tr>
               <tr>
-                <td><strong>Loop</strong></td>
-                <td>One-shot</td>
-                <td>Closed-loop <code>jtk</code> retries</td>
+                <td><strong>Safety</strong></td>
+                <td>Generates <code>*.cor</code></td>
+                <td><code>--dry-run</code> diff preview + never writes <code>*.cor</code></td>
               </tr>
             </tbody>
           </table>
@@ -440,7 +564,11 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
   <section class="viewer-section" id="viewer">
     <div class="viewer-shell">
       <div class="viewer-bar">
-        <strong>Problem PDF Viewer</strong>
+        <strong>Problem PDF Viewer (v2)</strong>
+        <div class="group">
+          <button class="btn" id="splitToggleBtn" type="button" title="Toggle Side-by-Side Split View (s)">Split View</button>
+          <button class="btn" id="shortcutsBtn" type="button" title="Keyboard Shortcuts (?)">Shortcuts (?)</button>
+        </div>
       </div>
       <div class="layout">
         <aside>
@@ -469,14 +597,21 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
               <div class="group" id="langButtons"></div>
             </div>
             <div class="group" id="actionButtons">
+              <button class="btn server-only" data-action="pdf" type="button" hidden>Rebuild PDF</button>
+              <button class="btn server-only" data-action="make" type="button" hidden>jtk make</button>
+              <button class="btn server-only" data-action="lint" type="button" hidden>jtk lint</button>
+              <button class="btn server-only" data-action="verify" type="button" hidden>jtk verify</button>
               <a class="btn" id="openPdfLink" href="#" target="_blank" hidden>Open PDF</a>
             </div>
           </div>
 
           <div class="tabs">
-            <button class="tab active" data-tab="pdf">PDF Statement</button>
-            <button class="tab" data-tab="tex">LaTeX</button>
-            <button class="tab" data-tab="solution">Solution</button>
+            <button class="tab active" data-tab="pdf">1. PDF Statement</button>
+            <button class="tab" data-tab="samples">2. Samples</button>
+            <button class="tab" data-tab="tex">3. LaTeX</button>
+            <button class="tab" data-tab="solution">4. Solution</button>
+            <button class="tab" data-tab="meta">5. Handler &amp; Meta</button>
+            <button class="tab" data-tab="logs">6. Logs</button>
           </div>
 
           <div class="content" id="contentArea">
@@ -496,8 +631,53 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       selected: null,
       lang: null,
       tab: 'pdf',
+      splitView: false,
+      selectedSolution: null,
+      logs: [],
       files: {}
     };
+
+    const THEME_STORAGE_KEY = 'pedit_viewer_theme_v2';
+    function applyTheme(theme) {
+      const dark = theme === 'dark';
+      document.body.classList.toggle('dark', dark);
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.textContent = dark ? 'Light Mode' : 'Dark Mode';
+      try { localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light'); } catch { }
+    }
+    try {
+      applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'light');
+    } catch { }
+
+    function appendLog(title, ok, text) {
+      const time = new Date().toLocaleTimeString();
+      state.logs.unshift({ time, title, ok, text });
+      if (state.logs.length > 25) state.logs.pop();
+    }
+
+    function connectLiveEvents() {
+      if (state.mode !== 'server' || typeof EventSource === 'undefined') return;
+      const syncBadge = document.getElementById('syncBadge');
+      try {
+        const es = new EventSource('/api/events');
+        es.addEventListener('connected', () => {
+          if (syncBadge) syncBadge.hidden = false;
+        });
+        es.addEventListener('problem-changed', async () => {
+          try {
+            const res = await fetch('/api/problems');
+            if (res.ok) {
+              const data = await res.json();
+              const prevId = state.selected?.id;
+              applyLoadedData(data, true);
+              if (prevId && state.problems.some(p => p.id === prevId)) {
+                await selectProblem(prevId, true);
+              }
+            }
+          } catch { }
+        });
+      } catch { }
+    }
 
     async function init() {
       let data = null;
@@ -515,7 +695,12 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
         state.mode = 'static';
       }
 
+      document.querySelectorAll('.server-only').forEach(el => {
+        el.hidden = state.mode !== 'server';
+      });
+
       applyLoadedData(data);
+      connectLiveEvents();
     }
 
     const LOCAL_STORAGE_KEY = 'pedit_saved_local_problems_v1';
@@ -566,7 +751,7 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       if (btn) btn.hidden = !state.problems.some(p => p.localFiles);
     }
 
-    function applyLoadedData(data) {
+    function applyLoadedData(data, preserveSelection = false) {
       state.baseProblems = data.problems || [];
       state.baseSourceLabel = data.sourceLabel || data.root || 'demo-problems/';
       const savedLocals = loadLocalProblemsFromStorage();
@@ -585,9 +770,11 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       updateClearButton();
       renderList();
 
-      const firstLocal = savedLocals[0];
-      const firstWithPdf = firstLocal || state.problems.find(p => Object.keys(p.pdfs || {}).length > 0) || state.problems[0];
-      if (firstWithPdf) selectProblem(firstWithPdf.id);
+      if (!preserveSelection) {
+        const firstLocal = savedLocals[0];
+        const firstWithPdf = firstLocal || state.problems.find(p => Object.keys(p.pdfs || {}).length > 0) || state.problems[0];
+        if (firstWithPdf) selectProblem(firstWithPdf.id);
+      }
     }
 
     function renderList() {
@@ -613,11 +800,14 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       }
     }
 
-    async function selectProblem(id) {
+    async function selectProblem(id, preserveLang = false) {
       const p = state.problems.find(x => x.id === id);
       if (!p) return;
       state.selected = p;
-      state.lang = p.languages[0] || Object.keys(p.pdfs || {})[0] || 'en';
+      if (!preserveLang || !state.lang || !(p.languages || []).includes(state.lang)) {
+        state.lang = p.languages[0] || Object.keys(p.pdfs || {})[0] || 'en';
+      }
+      state.selectedSolution = null;
       renderList();
       renderToolbar();
       await loadFiles();
@@ -712,7 +902,15 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       let out = tex
         .replace(/\\begin\{htmlonly\}[\s\S]*?\\end\{htmlonly\}/g, '')
         .replace(/\\begin\{latexonly\}|\\end\{latexonly\}/g, '')
-        .replace(/\\medskip|\\smallskip|\\bigskip/g, '<br/>')
+        .replace(/(^|\n)%.*$/gm, '')
+        .replace(/\\begin\{verbatim\}([\s\S]*?)\\end\{verbatim\}/g, (_, code) => `<pre style="background:#f6f8fa;padding:8px;border:1px solid #d0d7de;border-radius:4px;">${escapeHtml(code.trim())}</pre>`)
+        .replace(/\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}/g, (_, rows) => {
+          const trs = rows.split(/\\\\/).map(r => r.replace(/\\hline/g, '').trim()).filter(Boolean).map(r =>
+            `<tr>${r.split('&').map(c => `<td style="border:1px solid #d0d7de;padding:4px 8px;">${c.trim()}</td>`).join('')}</tr>`
+          ).join('');
+          return `<table style="border-collapse:collapse;margin:8px 0;">${trs}</table>`;
+        })
+        .replace(/\\medskip|\\smallskip|\\bigskip|\\\\/g, '<br/>')
         .replace(/\\,/g, '&thinsp;')
         .replace(/\\ldots/g, '...')
         .replace(/\\textbf\{([^{}]*)\}/g, '<strong>$1</strong>')
@@ -736,12 +934,12 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       const title = p.title || (titleMatch ? titleMatch[1].trim() : p.name.replace(/\.pbm$/, ''));
 
       const labels = {
-        en: { Statement: 'Statement', Input: 'Input', Output: 'Output', Observation: 'Observation', Precondition: 'Precondition', Author: 'Author', Samples: 'Sample Input / Output' },
-        ca: { Statement: 'Enunciat', Input: 'Entrada', Output: 'Sortida', Observation: 'Observació', Precondition: 'Precondició', Author: 'Autor', Samples: 'Exemples' },
-        es: { Statement: 'Enunciado', Input: 'Entrada', Output: 'Salida', Observation: 'Observación', Precondition: 'Precondición', Author: 'Autor', Samples: 'Ejemplos' }
-      }[lang] || { Statement: 'Statement', Input: 'Input', Output: 'Output', Observation: 'Observation', Precondition: 'Precondition', Author: 'Author', Samples: 'Samples' };
+        en: { Statement: 'Statement', Input: 'Input', Output: 'Output', Observation: 'Observation', Precondition: 'Precondition', Scoring: 'Scoring', Author: 'Author', Samples: 'Sample Input / Output' },
+        ca: { Statement: 'Enunciat', Input: 'Entrada', Output: 'Sortida', Observation: 'Observació', Precondition: 'Precondició', Scoring: 'Puntuació', Author: 'Autor', Samples: 'Exemples' },
+        es: { Statement: 'Enunciado', Input: 'Entrada', Output: 'Salida', Observation: 'Observación', Precondition: 'Precondición', Scoring: 'Puntuación', Author: 'Autor', Samples: 'Ejemplos' }
+      }[lang] || { Statement: 'Statement', Input: 'Input', Output: 'Output', Observation: 'Observation', Precondition: 'Precondition', Scoring: 'Scoring', Author: 'Author', Samples: 'Samples' };
 
-      const markerRe = /\\(Statement|Observation|Input|Output|Precondition|Author)\b/g;
+      const markerRe = /\\(Statement|Observation|Input|Output|Precondition|Scoring|Author)\b/g;
       const matches = Array.from(tex.matchAll(markerRe));
       const sections = [];
       for (let i = 0; i < matches.length; i++) {
@@ -827,10 +1025,139 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       }
     }
 
+    function copyWithFeedback(btn, text) {
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = orig; }, 1200);
+      }).catch(() => { });
+    }
+
+    function renderTabPaneHtml(tabName, p) {
+      if (tabName === 'samples') {
+        const inps = Object.keys(state.files).filter(k => k.includes('sample') && k.endsWith('.inp')).sort();
+        if (!inps.length) return '<div class="empty">No sample-*.inp files found.</div>';
+        return `<div style="overflow:auto;flex:1;">${inps.map((inp) => {
+          const cor = inp.replace(/\.inp$/, '.cor');
+          const inpTxt = state.files[inp] || '';
+          const corTxt = state.files[cor] ?? '(missing .cor — run jtk make)';
+          return `<div class="sample-card">
+            <div class="pane-head">
+              <strong>${escapeHtml(inp.replace(/\.inp$/, ''))}</strong>
+              <div class="group">
+                <button class="btn copy-btn" type="button" data-copy="${escapeHtml(inpTxt)}">Copy .inp</button>
+                <button class="btn copy-btn" type="button" data-copy="${escapeHtml(corTxt)}">Copy .cor</button>
+              </div>
+            </div>
+            <div class="sample-pair">
+              <pre>${escapeHtml(inpTxt)}</pre>
+              <pre>${escapeHtml(corTxt)}</pre>
+            </div>
+          </div>`;
+        }).join('')}</div>`;
+      }
+
+      if (tabName === 'tex') {
+        const key = `problem.${state.lang}.tex`;
+        const alt = Object.keys(state.files).find(k => /^problem\.[a-z]{2}\.tex$/.test(k));
+        const usedKey = state.files[key] ? key : (alt || key);
+        const tex = state.files[usedKey] || 'No .tex statement found.';
+        return `<div class="pane">
+          <div class="pane-head">
+            <span class="pill">${escapeHtml(usedKey)}</span>
+            <button class="btn copy-btn" type="button" data-copy="${escapeHtml(tex)}">Copy LaTeX</button>
+          </div>
+          <pre style="flex:1;overflow:auto;">${escapeHtml(tex)}</pre>
+        </div>`;
+      }
+
+      if (tabName === 'solution') {
+        const sols = Object.entries(state.files).filter(([k]) => k.startsWith('solution')).sort(([a], [b]) => a.localeCompare(b));
+        if (!sols.length) return '<div class="empty">No solution file found.</div>';
+        if (!state.selectedSolution || !sols.some(([k]) => k === state.selectedSolution)) {
+          state.selectedSolution = sols[0][0];
+        }
+        const activeSol = sols.find(([k]) => k === state.selectedSolution) || sols[0];
+        const selector = sols.map(([k]) =>
+          `<button class="btn sol-pick${k === activeSol[0] ? ' active' : ''}" type="button" data-sol="${escapeHtml(k)}">${escapeHtml(k)}</button>`
+        ).join('');
+        return `<div class="pane">
+          <div class="pane-head">
+            <div class="group">${selector}</div>
+            <button class="btn copy-btn" type="button" data-copy="${escapeHtml(activeSol[1])}">Copy ${escapeHtml(activeSol[0])}</button>
+          </div>
+          <pre style="flex:1;overflow:auto;">${escapeHtml(activeSol[1])}</pre>
+        </div>`;
+      }
+
+      if (tabName === 'meta') {
+        const langs = p.languages || [];
+        const missing = p.missingCor || [];
+        const samplesCount = (p.sampleTests || []).length || Object.keys(state.files).filter(k => k.includes('sample') && k.endsWith('.inp')).length;
+        const privCount = (p.privateTests || []).length;
+        const handlerYml = state.files['handler.yml'] || '(not found)';
+        const langYmlKey = `problem.${state.lang}.yml`;
+        const langYml = state.files[langYmlKey] || Object.entries(state.files).find(([k]) => /^problem\.[a-z]{2}\.yml$/.test(k))?.[1] || '(not found)';
+        return `<div style="overflow:auto;flex:1;">
+          <div class="meta-grid">
+            <div class="meta-card">
+              <h3>Problem Summary</h3>
+              <div class="group">
+                <span class="pill ok">Languages: ${escapeHtml(langs.join(', ') || 'none')}</span>
+                <span class="pill">Samples: ${samplesCount}</span>
+                <span class="pill">Private: ${privCount}</span>
+                <span class="pill ${missing.length ? 'warn' : 'ok'}">Missing .cor: ${missing.length}</span>
+              </div>
+            </div>
+            <div class="meta-card">
+              <h3>handler.yml</h3>
+              <pre>${escapeHtml(handlerYml)}</pre>
+            </div>
+            <div class="meta-card">
+              <h3>${escapeHtml(langYmlKey)}</h3>
+              <pre>${escapeHtml(langYml)}</pre>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      if (tabName === 'logs') {
+        if (!state.logs.length) {
+          const hint = state.mode === 'server'
+            ? 'Click Rebuild PDF, jtk make, jtk lint, or jtk verify above to view live output.'
+            : 'Static GitHub Pages mode: open locally with viewer-server.ts to run live jtk commands.';
+          return `<div class="empty">${hint}</div>`;
+        }
+        return `<div style="overflow:auto;flex:1;">${state.logs.map(l => `
+          <div class="sample-card">
+            <div class="pane-head">
+              <strong>${escapeHtml(l.title)}</strong>
+              <span class="pill ${l.ok ? 'ok' : 'err'}">${l.ok ? 'PASS' : 'FAIL'} • ${escapeHtml(l.time)}</span>
+            </div>
+            <pre style="margin-top:0.45rem;max-height:240px;overflow:auto;">${escapeHtml(l.text || '(no output)')}</pre>
+          </div>`).join('')}</div>`;
+      }
+      return '';
+    }
+    function wireDynamicContentHandlers(container) {
+      container.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => copyWithFeedback(btn, btn.getAttribute('data-copy') || ''));
+      });
+      container.querySelectorAll('.sol-pick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedSolution = btn.getAttribute('data-sol');
+          renderContent();
+        });
+      });
+    }
+
     function updateTabs() {
       document.querySelectorAll('.tab').forEach(t => {
         t.classList.toggle('active', t.dataset.tab === state.tab);
       });
+      const splitBtn = document.getElementById('splitToggleBtn');
+      if (splitBtn) splitBtn.classList.toggle('active', state.splitView);
     }
 
     function renderContent() {
@@ -843,6 +1170,22 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       const pdfUrl = currentPdfUrl();
       openLink.hidden = !pdfUrl;
       openLink.href = pdfUrl || '#';
+
+      if (state.splitView) {
+        const rightTab = state.tab === 'pdf' ? 'tex' : state.tab;
+        const leftHtml = pdfUrl
+          ? `<iframe src="${pdfUrl}" style="flex:1;"></iframe>`
+          : `<div class="empty">No PDF available for ${escapeHtml(state.lang || 'en')}.</div>`;
+        area.innerHTML = `<div class="split-grid">
+          <div class="pane">${leftHtml}</div>
+          <div class="pane">${renderTabPaneHtml(rightTab, p)}</div>
+        </div>`;
+        wireDynamicContentHandlers(area);
+        if (!pdfUrl && p.localFiles && Object.keys(p.localFiles).some(k => /^problem\.[a-z]{2}\.tex$/.test(k))) {
+          compileLocalPdf(p, state.lang || p.languages?.[0] || 'en');
+        }
+        return;
+      }
 
       if (state.tab === 'pdf') {
         if (!pdfUrl) {
@@ -860,19 +1203,8 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
         return;
       }
 
-      if (state.tab === 'tex') {
-        const key = `problem.${state.lang}.tex`;
-        const alt = Object.keys(state.files).find(k => /^problem\.[a-z]{2}\.tex$/.test(k));
-        area.innerHTML = `<pre>${escapeHtml(state.files[key] || (alt ? state.files[alt] : 'No .tex statement found.'))}</pre>`;
-        return;
-      }
-
-      if (state.tab === 'solution') {
-        const sols = Object.entries(state.files).filter(([k]) => k.startsWith('solution'));
-        const text = sols.length ? sols.map(([k, v]) => `=== ${k} ===\n${v}`).join('\n\n') : 'No solution file found.';
-        area.innerHTML = `<pre>${escapeHtml(text)}</pre>`;
-        return;
-      }
+      area.innerHTML = renderTabPaneHtml(state.tab, p);
+      wireDynamicContentHandlers(area);
     }
 
     async function ingestPbmEntries(grouped, rootLabel) {
@@ -1132,6 +1464,84 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
     document.getElementById('searchInput').addEventListener('input', renderList);
     document.querySelectorAll('.tab').forEach(t => {
       t.addEventListener('click', () => { state.tab = t.dataset.tab; renderContent(); });
+    });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
+    });
+
+    document.getElementById('splitToggleBtn').addEventListener('click', () => {
+      state.splitView = !state.splitView;
+      renderContent();
+    });
+
+    document.getElementById('shortcutsBtn').addEventListener('click', () => {
+      alert('Keyboard shortcuts:\n/ — Focus search\nj / k — Next / previous problem\n1–6 — Switch tabs\ns — Toggle Split View\nt — Toggle Dark Mode\n? — Show shortcuts');
+    });
+
+    document.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (state.mode !== 'server' || !state.selected) return;
+        const action = btn.getAttribute('data-action');
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = `Running ${action}...`;
+        try {
+          const res = await fetch(`/api/problems/${encodeURIComponent(state.selected.id)}/action`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action }),
+          });
+          const data = await res.json();
+          const outText = [
+            data.generator ? `[generator]\n${data.generator.stdout}\n${data.generator.stderr}` : '',
+            data.make ? `[jtk make]\n${data.make.stdout}\n${data.make.stderr}` : '',
+            data.lint ? `[jtk lint]\n${data.lint.stdout}\n${data.lint.stderr}` : '',
+            data.verify ? `[jtk verify]\n${data.verify.stdout}\n${data.verify.stderr}` : '',
+            data.warnings?.length ? `[warnings]\n${data.warnings.join('\n')}` : '',
+            data.error ? `[error] ${data.error}` : '',
+          ].filter(Boolean).join('\n\n');
+          appendLog(`jtk ${action} (${state.selected.name})`, Boolean(data.ok), outText);
+          state.tab = 'logs';
+          await selectProblem(state.selected.id, true);
+        } catch (err) {
+          appendLog(`jtk ${action}`, false, String(err));
+          state.tab = 'logs';
+          renderContent();
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        if (e.key === 'Escape') e.target.blur();
+        return;
+      }
+      if (e.key === '/') {
+        e.preventDefault();
+        document.getElementById('searchInput').focus();
+      } else if (e.key === 's') {
+        state.splitView = !state.splitView;
+        renderContent();
+      } else if (e.key === 't') {
+        applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
+      } else if (e.key === '?') {
+        document.getElementById('shortcutsBtn').click();
+      } else if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
+        const tabs = ['pdf', 'samples', 'tex', 'solution', 'meta', 'logs'];
+        state.tab = tabs[Number(e.key) - 1];
+        renderContent();
+      } else if ((e.key === 'j' || e.key === 'k') && state.problems.length) {
+        const idx = state.problems.findIndex(p => p.id === state.selected?.id);
+        const nextIdx = e.key === 'j'
+          ? Math.min(state.problems.length - 1, idx + 1)
+          : Math.max(0, idx - 1);
+        if (state.problems[nextIdx]) selectProblem(state.problems[nextIdx].id);
+      }
     });
 
     init();
