@@ -690,31 +690,31 @@
             </div>
             <div class="cmd-row">
               <div class="cmd-info">
-                <code class="cmd-code">bun run src/index.ts status /path/to/problem.pbm</code>
-                <span class="cmd-desc">Show languages, PDFs, solutions, and test counts.</span>
+                <code class="cmd-code">bun run src/index.ts status examples/sum-evens.pbm</code>
+                <span class="cmd-desc">Show languages, PDFs, solutions, and test counts for the bundled sample.</span>
               </div>
-              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts status /path/to/problem.pbm">Copy</button>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts status examples/sum-evens.pbm">Copy</button>
             </div>
             <div class="cmd-row">
               <div class="cmd-info">
-                <code class="cmd-code">bun run src/index.ts show /path/to/problem.pbm problem.yml</code>
+                <code class="cmd-code">bun run src/index.ts show examples/sum-evens.pbm problem.yml</code>
                 <span class="cmd-desc">Confirm security guard blocks protected problem.yml.</span>
               </div>
-              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts show /path/to/problem.pbm problem.yml">Copy</button>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts show examples/sum-evens.pbm problem.yml">Copy</button>
             </div>
             <div class="cmd-row">
               <div class="cmd-info">
-                <code class="cmd-code">bun run src/index.ts verify /path/to/problem.pbm --json</code>
+                <code class="cmd-code">bun run src/index.ts verify examples/sum-evens.pbm --json</code>
                 <span class="cmd-desc">Run jtk verify on all detected solutions.</span>
               </div>
-              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts verify /path/to/problem.pbm --json">Copy</button>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts verify examples/sum-evens.pbm --json">Copy</button>
             </div>
             <div class="cmd-row">
               <div class="cmd-info">
-                <code class="cmd-code">bun run src/index.ts lint /path/to/problem.pbm --json</code>
+                <code class="cmd-code">bun run src/index.ts lint examples/sum-evens.pbm --json</code>
                 <span class="cmd-desc">Run jtk lint to validate structure and LaTeX.</span>
               </div>
-              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts lint /path/to/problem.pbm --json">Copy</button>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts lint examples/sum-evens.pbm --json">Copy</button>
             </div>
           </div>
         </div>
@@ -763,17 +763,17 @@
             </div>
             <div class="cmd-row">
               <div class="cmd-info">
-                <code class="cmd-code">bun run src/index.ts edit /path/to/problem.pbm --preset add-edge-tests --dry-run</code>
+                <code class="cmd-code">bun run src/index.ts edit examples/sum-evens.pbm --preset add-edge-tests --dry-run</code>
                 <span class="cmd-desc">DRY RUN: preview preset changes as a colorized unified diff before touching files.</span>
               </div>
-              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts edit /path/to/problem.pbm --preset add-edge-tests --dry-run">Copy</button>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts edit examples/sum-evens.pbm --preset add-edge-tests --dry-run">Copy</button>
             </div>
             <div class="cmd-row">
               <div class="cmd-info">
-                <code class="cmd-code">bun run src/index.ts edit /path/to/problem.pbm "Add negative edge cases" --model deepseek/deepseek-chat-v3-0324</code>
+                <code class="cmd-code">bun run src/index.ts edit examples/sum-evens.pbm "Add negative edge cases" --model deepseek/deepseek-chat-v3-0324</code>
                 <span class="cmd-desc">LIVE WRITE: edit with a specific model + run closed-loop jtk verification.</span>
               </div>
-              <button class="btn copy-btn" type="button" data-copy='bun run src/index.ts edit /path/to/problem.pbm "Add negative edge cases" --model deepseek/deepseek-chat-v3-0324'>Copy</button>
+              <button class="btn copy-btn" type="button" data-copy='bun run src/index.ts edit examples/sum-evens.pbm "Add negative edge cases" --model deepseek/deepseek-chat-v3-0324'>Copy</button>
             </div>
           </div>
 
@@ -781,10 +781,10 @@
           <div class="cmd-list">
             <div class="cmd-row">
               <div class="cmd-info">
-                <code class="cmd-code">bun run src/index.ts chat /path/to/problem.pbm</code>
+                <code class="cmd-code">bun run src/index.ts chat examples/sum-evens.pbm</code>
                 <span class="cmd-desc">REPL with /status, /presets, /preset &lt;name&gt;, last 6 turns memory, diff preview &amp; [y/N] confirm.</span>
               </div>
-              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts chat /path/to/problem.pbm">Copy</button>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts chat examples/sum-evens.pbm">Copy</button>
             </div>
           </div>
         </div>
