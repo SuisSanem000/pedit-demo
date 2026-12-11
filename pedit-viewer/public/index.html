@@ -165,6 +165,26 @@
       margin: 0 0 0.45rem;
     }
 
+    .ai-section-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+
+    .ai-sublabel {
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0.65rem 0 0.3rem;
+    }
+
+    .ai-sublabel:first-of-type {
+      margin-top: 0.15rem;
+    }
+
     .cmd-list {
       display: flex;
       flex-direction: column;
@@ -698,8 +718,9 @@
             </div>
           </div>
         </div>
-        <div id="aiCmdCol">
-          <div class="cmd-group-title">AI Authoring Commands (OpenRouter + Diff Preview)</div>
+        <div id="aiCmdCol" class="ai-section-box">
+          <div class="cmd-group-title">AI Features — OpenRouter, Diff Preview &amp; Closed-Loop jtk</div>
+          <div class="ai-sublabel">1. API Key, Models &amp; Teacher Presets</div>
           <div class="cmd-list">
             <div class="cmd-row">
               <div class="cmd-info">
@@ -711,35 +732,57 @@
             <div class="cmd-row">
               <div class="cmd-info">
                 <code class="cmd-code">bun run src/index.ts models</code>
-                <span class="cmd-desc">List OpenRouter models (default: openai/gpt-4o-mini).</span>
+                <span class="cmd-desc">List supported models (GPT-4o-mini, Gemini Flash Lite, DeepSeek v3).</span>
               </div>
               <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts models">Copy</button>
             </div>
             <div class="cmd-row">
               <div class="cmd-info">
                 <code class="cmd-code">bun run src/index.ts presets</code>
-                <span class="cmd-desc">Show the 6 built-in teacher presets (edge tests, slow, translate, fix-lint).</span>
+                <span class="cmd-desc">List 6 teacher presets (add-edge-tests, add-slow-solution, tighten-constraints, translate-es/ca, fix-lint).</span>
               </div>
               <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts presets">Copy</button>
             </div>
+          </div>
+
+          <div class="ai-sublabel">2. Preview Diff (--dry-run) vs. Live Write + jtk Verify</div>
+          <div class="cmd-list">
             <div class="cmd-row">
               <div class="cmd-info">
                 <code class="cmd-code">bun run src/index.ts create /tmp/new.pbm "Read N and print N*2" --dry-run</code>
-                <span class="cmd-desc">Generate a new .pbm and preview diff without writing.</span>
+                <span class="cmd-desc">DRY RUN: generate new .pbm in memory and print +/- diff without writing to disk.</span>
               </div>
               <button class="btn copy-btn" type="button" data-copy='bun run src/index.ts create /tmp/new.pbm "Read N and print N*2" --dry-run'>Copy</button>
             </div>
             <div class="cmd-row">
               <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts create /tmp/new.pbm "Read N and print N*2"</code>
+                <span class="cmd-desc">LIVE WRITE: write files, run jtk make + pdf + lint, auto-retry up to 2x on errors.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy='bun run src/index.ts create /tmp/new.pbm "Read N and print N*2"'>Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
                 <code class="cmd-code">bun run src/index.ts edit /path/to/problem.pbm --preset add-edge-tests --dry-run</code>
-                <span class="cmd-desc">Apply a teacher preset and preview colorized unified diff.</span>
+                <span class="cmd-desc">DRY RUN: preview preset changes as a colorized unified diff before touching files.</span>
               </div>
               <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts edit /path/to/problem.pbm --preset add-edge-tests --dry-run">Copy</button>
             </div>
             <div class="cmd-row">
               <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts edit /path/to/problem.pbm "Add negative edge cases" --model deepseek/deepseek-chat-v3-0324</code>
+                <span class="cmd-desc">LIVE WRITE: edit with a specific model + run closed-loop jtk verification.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy='bun run src/index.ts edit /path/to/problem.pbm "Add negative edge cases" --model deepseek/deepseek-chat-v3-0324'>Copy</button>
+            </div>
+          </div>
+
+          <div class="ai-sublabel">3. Interactive Multi-Turn Chat (Diff + [y/N] Confirm)</div>
+          <div class="cmd-list">
+            <div class="cmd-row">
+              <div class="cmd-info">
                 <code class="cmd-code">bun run src/index.ts chat /path/to/problem.pbm</code>
-                <span class="cmd-desc">Multi-turn AI chat (/status, /presets, /preset, [y/N] confirm).</span>
+                <span class="cmd-desc">REPL with /status, /presets, /preset &lt;name&gt;, last 6 turns memory, diff preview &amp; [y/N] confirm.</span>
               </div>
               <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts chat /path/to/problem.pbm">Copy</button>
             </div>
