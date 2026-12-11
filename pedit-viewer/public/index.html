@@ -990,7 +990,13 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       if (activeCompileKey === key) return;
       activeCompileKey = key;
       const area = document.getElementById('contentArea');
-      area.innerHTML = `<div class="empty"><strong>Compiling PDF statement (${escapeHtml(lang.toUpperCase())})...</strong><p style="margin-top:0.4rem;">Rendering LaTeX math and samples locally in your browser (nothing is uploaded).</p></div>`;
+      const loadingHtml = `<div class="empty"><strong>Compiling PDF statement (${escapeHtml(lang.toUpperCase())})...</strong><p style="margin-top:0.4rem;">Rendering LaTeX math and samples locally in your browser (nothing is uploaded).</p></div>`;
+      if (state.splitView) {
+        const leftPane = area.querySelector('.split-grid .pane');
+        if (leftPane) leftPane.innerHTML = loadingHtml;
+      } else {
+        area.innerHTML = loadingHtml;
+      }
       try {
         await ensureBrowserPdfDeps();
         const wrapper = document.createElement('div');
@@ -1008,16 +1014,16 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
         const blobUrl = URL.createObjectURL(blob);
         p.pdfs = p.pdfs || {};
         p.pdfs[lang] = blobUrl;
-        if (state.selected?.id === p.id && state.lang === lang && state.tab === 'pdf') {
-          const openLink = document.getElementById('openPdfLink');
-          openLink.hidden = false;
-          openLink.href = blobUrl;
-          area.innerHTML = `<iframe src="${blobUrl}"></iframe>`;
+        if (state.selected?.id === p.id && state.lang === lang && (state.tab === 'pdf' || state.splitView)) {
+          renderContent();
         }
       } catch (err) {
-        if (state.selected?.id === p.id && state.tab === 'pdf') {
-          area.innerHTML = `<div class="empty">Could not compile PDF in browser (${escapeHtml(err?.message || err)}).<div style="margin-top:0.75rem;"><button class="btn primary" type="button" id="switchToTexBtn">View LaTeX Statement</button></div></div>`;
-          const btn = document.getElementById('switchToTexBtn');
+        if (state.selected?.id === p.id && (state.tab === 'pdf' || state.splitView)) {
+          const errHtml = `<div class="empty">Could not compile PDF in browser (${escapeHtml(err?.message || err)}).<div style="margin-top:0.75rem;"><button class="btn primary" type="button" id="switchToTexBtn">View LaTeX Statement</button></div></div>`;
+          const leftPane = state.splitView ? area.querySelector('.split-grid .pane') : null;
+          const target = leftPane || area;
+          target.innerHTML = errHtml;
+          const btn = target.querySelector('#switchToTexBtn');
           if (btn) btn.onclick = () => { state.tab = 'tex'; renderContent(); };
         }
       } finally {
@@ -1378,14 +1384,14 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
     const dropZone = document.getElementById('dropZone');
     dropZone.addEventListener('dragover', (e) => {
       e.preventDefault();
-      dropZone.style.background = '#ddf4ff';
+      dropZone.style.background = 'var(--accent-soft)';
     });
     dropZone.addEventListener('dragleave', () => {
-      dropZone.style.background = '#f8fafc';
+      dropZone.style.background = '';
     });
     dropZone.addEventListener('drop', async (e) => {
       e.preventDefault();
-      dropZone.style.background = '#f8fafc';
+      dropZone.style.background = '';
       const items = Array.from(e.dataTransfer?.items || []);
       const grouped = new Map();
       for (const item of items) {

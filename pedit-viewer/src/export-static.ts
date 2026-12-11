@@ -22,6 +22,8 @@ const manifestProblems: Array<{
   pdfs: Record<string, string>;
   solutions: string[];
   sampleTests: string[];
+  privateTests: string[];
+  missingCor: string[];
   filesUrl: string;
 }> = [];
 
@@ -55,6 +57,8 @@ for (const p of problems) {
     pdfs: pdfLinks,
     solutions: p.solutions,
     sampleTests: p.sampleTests,
+    privateTests: p.privateTests,
+    missingCor: p.missingCor,
     filesUrl: `./problems/${p.id}/files.json`,
   });
 }
