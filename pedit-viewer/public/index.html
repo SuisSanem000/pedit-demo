@@ -149,11 +149,58 @@
 
     .cli-grid {
       display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
+      grid-template-columns: 1fr 1fr;
       gap: 1rem;
       margin-top: 0.85rem;
       padding-top: 0.85rem;
       border-top: 1px solid var(--border);
+    }
+
+    .cmd-group-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin: 0 0 0.45rem;
+    }
+
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .cmd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.48rem 0.65rem;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .cmd-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .cmd-code {
+      display: block;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--text);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .cmd-desc {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 0.12rem;
     }
 
     pre {
@@ -604,45 +651,100 @@
         <span>Quickstart &amp; reference ▾</span>
       </summary>
       <div class="cli-grid">
-        <pre># 1. Extract downloaded pedit-cli.tar.gz &amp; install
-cd ~/Downloads &amp;&amp; tar -xzf pedit-cli.tar.gz &amp;&amp; cd pedit-cli &amp;&amp; bun install
-
-# 2. Save OpenRouter API key once (stored in ~/.pedit.env)
-bun run src/index.ts login "&lt;your-openrouter-key&gt;"
-
-# 3. Inspect, test &amp; run AI commands on any .pbm folder
-bun run src/index.ts --help
-bun run src/index.ts presets
-bun run src/index.ts status /path/to/problem.pbm
-bun run src/index.ts verify /path/to/problem.pbm
-bun run src/index.ts edit /path/to/problem.pbm --preset add-edge-tests --dry-run
-bun run src/index.ts chat /path/to/problem.pbm</pre>
-        <table>
-          <thead>
-            <tr>
-              <th>Layer</th>
-              <th><code>jtk</code></th>
-              <th><code>pedit</code></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Role</strong></td>
-              <td>Build, test, PDF, lint, upload</td>
-              <td>AI chat, presets, diff &amp; viewer</td>
-            </tr>
-            <tr>
-              <td><strong>Model</strong></td>
-              <td>Fixed Jutge API</td>
-              <td>OpenRouter (<code>openai/gpt-4o-mini</code>)</td>
-            </tr>
-            <tr>
-              <td><strong>Safety</strong></td>
-              <td>Generates <code>*.cor</code></td>
-              <td><code>--dry-run</code> diff + never writes <code>*.cor</code></td>
-            </tr>
-          </tbody>
-        </table>
+        <div id="nonAiCmdCol">
+          <div class="cmd-group-title">Setup &amp; Non-AI Commands (jtk Wrapper)</div>
+          <div class="cmd-list">
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">cd ~/Downloads &amp;&amp; tar -xzf pedit-cli.tar.gz &amp;&amp; cd pedit-cli &amp;&amp; bun install</code>
+                <span class="cmd-desc">Extract CLI archive and install dependencies.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="cd ~/Downloads && tar -xzf pedit-cli.tar.gz && cd pedit-cli && bun install">Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts --help</code>
+                <span class="cmd-desc">List all v1 &amp; v2 commands and flags.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts --help">Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts status /path/to/problem.pbm</code>
+                <span class="cmd-desc">Show languages, PDFs, solutions, and test counts.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts status /path/to/problem.pbm">Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts show /path/to/problem.pbm problem.yml</code>
+                <span class="cmd-desc">Confirm security guard blocks protected problem.yml.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts show /path/to/problem.pbm problem.yml">Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts verify /path/to/problem.pbm --json</code>
+                <span class="cmd-desc">Run jtk verify on all detected solutions.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts verify /path/to/problem.pbm --json">Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts lint /path/to/problem.pbm --json</code>
+                <span class="cmd-desc">Run jtk lint to validate structure and LaTeX.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts lint /path/to/problem.pbm --json">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div id="aiCmdCol">
+          <div class="cmd-group-title">AI Authoring Commands (OpenRouter + Diff Preview)</div>
+          <div class="cmd-list">
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts login "&lt;your-openrouter-key&gt;"</code>
+                <span class="cmd-desc">Save OpenRouter API key once in ~/.pedit.env (0600).</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy='bun run src/index.ts login "<your-openrouter-key>"'>Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts models</code>
+                <span class="cmd-desc">List OpenRouter models (default: openai/gpt-4o-mini).</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts models">Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts presets</code>
+                <span class="cmd-desc">Show the 6 built-in teacher presets (edge tests, slow, translate, fix-lint).</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts presets">Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts create /tmp/new.pbm "Read N and print N*2" --dry-run</code>
+                <span class="cmd-desc">Generate a new .pbm and preview diff without writing.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy='bun run src/index.ts create /tmp/new.pbm "Read N and print N*2" --dry-run'>Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts edit /path/to/problem.pbm --preset add-edge-tests --dry-run</code>
+                <span class="cmd-desc">Apply a teacher preset and preview colorized unified diff.</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts edit /path/to/problem.pbm --preset add-edge-tests --dry-run">Copy</button>
+            </div>
+            <div class="cmd-row">
+              <div class="cmd-info">
+                <code class="cmd-code">bun run src/index.ts chat /path/to/problem.pbm</code>
+                <span class="cmd-desc">Multi-turn AI chat (/status, /presets, /preset, [y/N] confirm).</span>
+              </div>
+              <button class="btn copy-btn" type="button" data-copy="bun run src/index.ts chat /path/to/problem.pbm">Copy</button>
+            </div>
+          </div>
+        </div>
       </div>
     </details>
   </section>
@@ -1625,6 +1727,10 @@ bun run src/index.ts chat /path/to/problem.pbm</pre>
           : Math.max(0, idx - 1);
         if (state.problems[nextIdx]) selectProblem(state.problems[nextIdx].id);
       }
+    });
+
+    document.querySelectorAll('.cli-drawer .copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => copyWithFeedback(btn, btn.getAttribute('data-copy') || ''));
     });
 
     init();
