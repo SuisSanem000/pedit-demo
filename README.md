@@ -6,9 +6,11 @@
 ## Table of Contents
 
 - [v2 — Presentation & Full-Feature Release (December 11, 2026)](#v2--presentation--full-feature-release-december-11-2026)
-  - [1. Tools, Features & Behind the Scenes (v2)](#1-tools-features--behind-the-scenes-v2)
-  - [2. How to Check & Run Both Tools (v2)](#2-how-to-check--run-both-tools-v2)
-  - [3. Release Notes (v2)](#3-release-notes-v2)
+  - [1. Plain-English Overview (v2)](#1-plain-english-overview-v2)
+  - [2. Technical Deep Dive (v2)](#2-technical-deep-dive-v2)
+  - [3. How to Check & Run Both Tools (v2)](#3-how-to-check--run-both-tools-v2)
+  - [4. Professor Demo Checklist (v1 + v2)](#4-professor-demo-checklist-v1--v2)
+  - [5. Release Notes (v2)](#5-release-notes-v2)
 - [v1 — Initial MVP (December 4, 2026)](#v1--initial-mvp-december-4-2026)
   - [1. Tools, Features & Behind the Scenes](#1-tools-features--behind-the-scenes)
   - [2. How to Check & Run Both Tools](#2-how-to-check--run-both-tools)
@@ -18,46 +20,63 @@
 
 ## v2 — Presentation & Full-Feature Release (December 11, 2026)
 
-### 1. Tools, Features & Behind the Scenes (v2)
+### 1. Plain-English Overview (v2)
 
-#### 1.1 `pedit-cli` (v2 Additions)
+#### 1.1 `pedit-cli` (v2)
 
-- **Interactive `pedit chat` + Diff Preview (`--dry-run`):**
-  - Multi-turn conversational editing (`pedit chat <dir.pbm> [--model <id>]`) with slash commands (`/status`, `/presets`, `/preset <name> [extra]`, `/help`, `/exit`).
-  - Colorized line-level unified diff preview (`src/diff.ts`) with `[y/N]` confirmation before writing files and running `jtk make` + `jtk pdf` + `jtk lint`.
-  - `--dry-run` flag on `pedit create` and `pedit edit` to preview proposed diffs without modifying disk.
-- **Teacher Presets (`pedit presets` + `--preset`):**
-  - Built-in presets (`add-edge-tests`, `add-slow-solution`, `tighten-constraints`, `translate-es`, `translate-ca`, `fix-lint`) usable via `pedit edit --preset <name>` or `/preset <name>` in chat.
-- **Deterministic Helpers & Polished Terminal Output:**
-  - Added `pedit verify`, `pedit clean`, `pedit meta`, and `pedit handler` (all supporting `--json`).
-  - Dependency-free ANSI color output for human mode (auto-disabled under `--json` or `NO_COLOR`).
+- **Interactive Chat (`pedit chat`):** Multi-turn AI editing in the terminal.
+- **Diff Preview (`--dry-run`):** Shows line changes and asks `[y/N]` before writing.
+- **Teacher Presets (`pedit presets`, `--preset`):** Shortcuts for edge tests, slow solutions, translations, and lint fixes.
+- **Helper Commands (`verify`, `clean`, `meta`, `handler`):** Non-AI commands to test, clean, or update problem metadata.
+- **Terminal Colors:** Colorized diffs and status; plain JSON with `--json`.
 
-| New v2 Command / Flag | What it does |
+#### 1.2 `pedit-viewer` (v2)
+
+- **5-Tab Workspace:** **Statement**, **Samples**, **LaTeX**, **Solution**, and **Details** (metadata + logs).
+- **Split View (`s`):** PDF statement on the left, any other tab on the right.
+- **Light & Dark Themes (`t`):** Saved in the browser across refreshes.
+- **Live `jtk` Buttons:** Run **Rebuild PDF**, **`jtk make`**, **`jtk lint`**, and **`jtk verify`** from the browser (local server mode).
+- **Auto-Refresh (`Live Sync`):** Reloads automatically when `.pbm` files change on disk.
+- **In-Browser PDF Preview:** Compiles `.tex` + math locally when no `.pdf` exists.
+- **Shortcuts (`?`):** `/` search, `j`/`k` problems, `1`–`5` tabs, `s` split view, `t` theme.
+
+---
+
+### 2. Technical Deep Dive (v2)
+
+#### 2.1 `pedit-cli` — Technical Deep Dive
+
+| Command / Flag | What it does |
 |---|---|
-| `pedit chat <dir.pbm> [--model <id>]` | Multi-turn AI editor with diff preview & `[y/N]` confirmation |
-| `pedit presets [--json]` | List built-in teacher edit presets |
-| `pedit edit ... --preset <name> [--dry-run]` | Apply a teacher preset and/or preview diff without writing |
-| `pedit verify <problem.pbm> [sol...] [--json]` | Run `jtk verify` (defaults to all detected solutions) |
-| `pedit clean <problem.pbm> [--json]` | Run `jtk clean` |
-| `pedit meta <problem.pbm> --lang <cc> [...]` | Deterministically update `problem.<lang>.yml` |
-| `pedit handler <problem.pbm> [...]` | Deterministically update `handler.yml` |
+| `pedit chat <dir.pbm> [--model <id>]` | Multi-turn REPL (`readline/promises`) with `/status`, `/presets`, `/preset`, `/help`, `/exit`. |
+| `pedit presets [--json]` | Lists the 6 built-in `EDIT_PRESETS` in `src/ai.ts`. |
+| `pedit edit <dir.pbm> "<inst>" [--preset <name>] [--dry-run]` | Merges preset + prompt, generates edits in memory, previews diff if `--dry-run`. |
+| `pedit create <dir.pbm> "<idea>" [--dry-run]` | Scaffolds a `.pbm` problem via OpenRouter; previews diff if `--dry-run`. |
+| `pedit verify <problem.pbm> [sol...] [--json]` | Runs `jtk verify` (defaults to all detected `solution.*` files). |
+| `pedit clean <problem.pbm> [--json]` | Runs `jtk clean`. |
+| `pedit meta <problem.pbm> --lang <cc> [...]` | Updates `problem.<cc>.yml` directly (no AI). |
+| `pedit handler <problem.pbm> [...]` | Updates `handler.yml` directly (no AI). |
 
-#### 1.2 `pedit-viewer` (v2 Additions)
+- **Two-Phase AI Write (`src/ai.ts`):** `proposeAiEdits()` loads `skills/*.md`, calls `@openrouter/sdk` (`openai/gpt-4o-mini`), and returns proposed files in memory. `verifyAndFinalizeWrites()` writes approved files, runs `generate.ts` + `jtk make all` + `jtk make pdf` + `jtk lint`, and retries up to 2 times on failure.
+- **Diff & Output (`src/diff.ts`):** `previewProposedWrites()` computes LCS unified diffs and prints `+`/`-`/`@@` hunks. `ansi` disables colors when `--json`, `NO_COLOR`, or non-TTY is detected.
+- **Safety Guards (`src/pbm.ts`):** `assertSafeRelativePath()` blocks `problem.yml`, `*.cor`, `../` traversal, and absolute paths for all edits and presets.
 
-- **6-Tab Inspector & Copy / Theme Controls:**
-  - Expanded from 3 tabs to 6 tabs: **`1. PDF Statement`**, **`2. Samples`** (side-by-side `.inp` / `.cor` cards with Copy buttons), **`3. LaTeX`** (with Copy button), **`4. Solution`** (multi-solution selector + Copy button), **`5. Handler & Meta`** (structured badges & YAML cards), and **`6. Logs`** (live `jtk` output).
-  - Persisted **Dark / Light Mode** toggle (`t` shortcut).
-- **Side-by-Side Split View & Live Server `jtk` Sync:**
-  - **Split View (`s` shortcut):** View `PDF Statement` side-by-side with `Samples`, `LaTeX`, `Solution`, `Handler & Meta`, or `Logs` in both static GitHub Pages and local server mode.
-  - **Live Server Action Bar (`POST /api/problems/:id/action`):** Run **Rebuild PDF**, **`jtk make`**, **`jtk lint`**, and **`jtk verify`** directly from the browser toolbar.
-  - **Auto-Refresh (`fs.watch` + SSE `/api/events`):** Automatically refreshes the viewer when CLI edits change `.pbm` files locally (`Live Sync` badge).
-- **Upgraded Client-Side LaTeX & Keyboard Shortcuts:**
-  - Enhanced browser-side KaTeX/`html2pdf.js` renderer for `\Scoring`, `tabular`, `verbatim`, `%` comments, and line breaks.
-  - Keyboard shortcuts (`/` search, `j`/`k` navigate, `1`–`6` tabs, `s` Split View, `t` Dark Mode, `?` help).
+#### 2.2 `pedit-viewer` — Technical Deep Dive
 
-### 2. How to Check & Run Both Tools (v2)
+- **Single-File UI (`public/index.html`):** Zero-build HTML/CSS/JS app. Auto-detects **Live Bun Server** (`GET /api/problems`) vs. **Static Pages** (`./manifest.json`). Persists theme (`pedit_viewer_theme_v2`) and local problems (`pedit_saved_local_problems_v1`, skipping `private-*.inp/.cor` and files `>100 KB`) in `localStorage`.
+- **In-Browser PDF Fallback:** For local `.pbm` folders without a `.pdf`, `compileLocalPdf()` loads KaTeX (`0.16.11`) and `html2pdf.js` (`0.10.1`) to render `problem.<lang>.tex` + samples as a Blob PDF.
+- **Live Server (`src/viewer-server.ts`):**
+  - `GET /api/problems` & `/api/problems/:id/files`: Lists `.pbm` metadata and safe text files (`readProblemContext()`).
+  - `GET /api/problems/:id/pdf?lang=<cc>&rebuild=1`: Streams or rebuilds PDFs on demand.
+  - `POST /api/problems/:id/action`: Runs `pdf`, `make`, `lint`, or `verify` via `jtk` and returns logs for **Details**.
+  - `GET /api/events`: SSE stream backed by `fs.watch(rootDir, { recursive: true })` (300 ms debounce) to auto-refresh browsers.
+- **Static Exporter (`src/export-static.ts`):** Exports `index.html`, PDFs, `files.json`, and `manifest.json` (with `privateTests` and `missingCor` counts) to `dist-pages/`.
 
-#### 2.1 Checking `pedit-cli` (v2)
+---
+
+### 3. How to Check & Run Both Tools (v2)
+
+#### 3.1 Checking `pedit-cli` (v2)
 
 ```bash
 cd pedit-cli && bun test   # 7 pass, 0 fail
@@ -73,18 +92,58 @@ bun run src/index.ts edit ../demo-problems/sum-evens.pbm --preset add-edge-tests
 bun run src/index.ts chat ../demo-problems/sum-evens.pbm
 ```
 
-#### 2.2 Checking `pedit-viewer` (v2)
+#### 3.2 Checking `pedit-viewer` (v2)
 
 ```bash
 cd pedit-viewer && bun run src/viewer-server.ts --dir ../demo-problems --port 3456
 ```
 
-- Open `http://localhost:3456` (or the live GitHub Pages demo), toggle **Split View** (`s`) and **Dark Mode** (`t`), inspect all 6 tabs, and in local server mode test **Rebuild PDF**, **`jtk make`**, **`jtk lint`**, and **`jtk verify`**.
+- Open `http://localhost:3456` (or the live GitHub Pages demo), toggle **Split View** (`s`) and **Dark/Light** (`t`), inspect all 5 tabs (`Statement`, `Samples`, `LaTeX`, `Solution`, `Details`), and in local server mode test **Rebuild PDF**, **`jtk make`**, **`jtk lint`**, and **`jtk verify`**.
 
-### 3. Release Notes (v2)
+### 4. Professor Demo Checklist (v1 + v2)
 
-- All v1 safety guards remain enforced (`*.cor` and `problem.yml` never written by AI; `pedit show problem.yml` and path traversal blocked).
-- Ready for supervisor review and live testing on `SuisSanem000/pedit-demo` before syncing `pedit-cli/` and `pedit-viewer/` into `jutge-org/problem-editor`.
+#### 4.1 Terminal Demo — `pedit-cli` (v1 + v2)
+
+```bash
+cd pedit-cli
+bun test                                                              # 7 pass, 0 fail
+bun run src/index.ts --help                                           # all v1 + v2 commands
+bun run src/index.ts status ../demo-problems/sum-evens.pbm            # problem summary
+bun run src/index.ts show ../demo-problems/sum-evens.pbm problem.yml  # proves problem.yml is blocked
+bun run src/index.ts presets                                          # 6 teacher presets
+bun run src/index.ts verify ../demo-problems/sum-evens.pbm --json     # jtk verify wrapper
+```
+
+Live AI + diff preview (with key saved via `pedit login`):
+
+```bash
+bun run src/index.ts edit ../demo-problems/sum-evens.pbm --preset add-edge-tests --dry-run
+bun run src/index.ts chat ../demo-problems/sum-evens.pbm
+```
+
+#### 4.2 Local Viewer Demo — `pedit-viewer` + Live Sync
+
+```bash
+cd ../pedit-viewer
+bun run src/viewer-server.ts --dir ../demo-problems --port 3456
+```
+
+1. Open `http://localhost:3456` (`Live Bun Server` + `Live Sync` badges).
+2. Click through the **5 tabs**: **Statement**, **Samples**, **LaTeX**, **Solution**, **Details**.
+3. Toggle **Split View** (`s`) and **Dark/Light** (`t`).
+4. Click **`jtk verify`** or **`jtk lint`** in the toolbar and show the output under **Details**.
+
+#### 4.3 Online Demo — GitHub Pages & Actions
+
+1. Open [GitHub Actions](https://github.com/SuisSanem000/pedit-demo/actions) -> latest `Deploy GitHub Pages` run is green.
+2. Open [Live Demo](https://suissanem000.github.io/pedit-demo/) -> `Static Pages` badge, `sum-evens.pbm` loads.
+3. Click **Download CLI** -> downloads `pedit-cli.tar.gz`.
+4. Drag and drop a local `.pbm` folder -> compiles PDF in-browser (no upload), appears at top, persists on refresh, resets with **Clear**.
+
+### 5. Release Notes (v2)
+
+- All v1 safety guards remain active (`*.cor` and `problem.yml` blocked).
+- Ready for review on `SuisSanem000/pedit-demo` before syncing `pedit-cli/` and `pedit-viewer/` to `jutge-org/problem-editor`.
 
 ---
 

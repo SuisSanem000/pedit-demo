@@ -4,42 +4,50 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>pedit CLI &amp; Problem PDF Viewer</title>
+  <title>pedit — Problem Viewer</title>
   <style>
     :root {
-      --bg: #f6f8fa;
+      --bg: #faf9f6;
       --surface: #ffffff;
-      --surface-alt: #f8fafc;
-      --border: #d0d7de;
-      --text: #1f2328;
-      --muted: #656d76;
-      --accent: #0969da;
-      --accent-soft: #ddf4ff;
-      --code-bg: #f6f8fa;
-      --ok-bg: #dafbe1;
-      --ok-text: #116329;
-      --warn-bg: #fff8c5;
-      --warn-text: #7d4e00;
-      --err-bg: #ffebe9;
-      --err-text: #cf222e;
+      --surface-alt: #f4f2ed;
+      --border: #e5e1d8;
+      --border-strong: #d4cfc3;
+      --text: #18181b;
+      --muted: #6e6b64;
+      --accent: #0f6d58;
+      --accent-hover: #0b5746;
+      --accent-soft: #e6f3ef;
+      --code-bg: #f6f4ef;
+      --ok-bg: #e7f5ec;
+      --ok-text: #145a32;
+      --warn-bg: #fcf3db;
+      --warn-text: #7c5800;
+      --err-bg: #fbeaea;
+      --err-text: #a62626;
+      --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04);
+      --shadow-md: 0 8px 24px rgba(24, 24, 27, 0.05);
     }
 
     body.dark {
-      --bg: #0d1117;
-      --surface: #161b22;
-      --surface-alt: #1c2128;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #58a6ff;
-      --accent-soft: #1f334d;
-      --code-bg: #0d1117;
-      --ok-bg: #133a20;
-      --ok-text: #7ee787;
-      --warn-bg: #3b2e0c;
+      --bg: #111215;
+      --surface: #181a1e;
+      --surface-alt: #1f2228;
+      --border: #2a2d35;
+      --border-strong: #393d47;
+      --text: #eceef2;
+      --muted: #9398a3;
+      --accent: #4ec9a8;
+      --accent-hover: #67d6b8;
+      --accent-soft: rgba(78, 201, 168, 0.13);
+      --code-bg: #131519;
+      --ok-bg: rgba(78, 201, 168, 0.14);
+      --ok-text: #74dfc1;
+      --warn-bg: rgba(242, 198, 96, 0.14);
       --warn-text: #f2cc60;
-      --err-bg: #3d1619;
-      --err-text: #ff7b72;
+      --err-bg: rgba(244, 118, 118, 0.14);
+      --err-text: #f48787;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
 
     * {
@@ -52,16 +60,17 @@
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       color: var(--text);
       background: var(--bg);
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
 
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 0.85rem 1.25rem;
+      padding: 0.75rem 1.5rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -69,60 +78,82 @@
       flex-wrap: wrap;
     }
 
-    header h1 {
-      margin: 0;
-      font-size: 1.15rem;
+    .brand {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.65rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
     }
 
     .badge {
-      font-size: 0.75rem;
-      padding: 0.15rem 0.5rem;
+      font-size: 0.72rem;
+      padding: 0.14rem 0.55rem;
       border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .badge.live {
       background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+
+    .cli-drawer {
+      max-width: 1360px;
+      margin: 0.85rem auto 0;
+      padding: 0 1.25rem;
+    }
+
+    .cli-drawer details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem 1rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cli-drawer summary {
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 0.82rem;
+      color: var(--muted);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0;
+    }
+
+    .cli-drawer summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .cli-drawer summary span.summary-accent {
       color: var(--accent);
       font-weight: 600;
     }
 
-    .cli-section {
-      max-width: 1280px;
-      margin: 1rem auto;
-      padding: 0 1rem;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem 1.2rem;
-    }
-
-    .cli-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-
-    .cli-top h2 {
-      margin: 0 0 0.25rem;
-      font-size: 1.05rem;
-    }
-
-    .cli-top p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
     .cli-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.1fr 0.9fr;
       gap: 1rem;
-      margin-top: 0.9rem;
+      margin-top: 0.85rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
     }
 
     pre {
@@ -260,37 +291,27 @@
     }
 
     .viewer-section {
-      max-width: 1280px;
-      margin: 0 auto 1.5rem;
-      padding: 0 1rem;
+      max-width: 1360px;
+      margin: 0.85rem auto 1.5rem;
+      padding: 0 1.25rem;
     }
 
     .viewer-shell {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      height: 78vh;
-      min-height: 540px;
-    }
-
-    .viewer-bar {
-      padding: 0.65rem 1rem;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      background: var(--surface-alt);
+      height: calc(100vh - 135px);
+      min-height: 560px;
     }
 
     .layout {
       flex: 1;
       display: grid;
-      grid-template-columns: 310px 1fr;
+      grid-template-columns: 285px 1fr;
       min-height: 0;
     }
 
@@ -299,18 +320,18 @@
       display: flex;
       flex-direction: column;
       min-height: 0;
-      background: var(--surface);
+      background: var(--surface-alt);
     }
 
     .source-bar {
-      padding: 0.65rem;
+      padding: 0.75rem 0.85rem;
       border-bottom: 1px solid var(--border);
-      background: var(--surface-alt);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
       display: flex;
       flex-direction: column;
-      gap: 0.45rem;
+      gap: 0.5rem;
+      transition: background 0.15s ease;
     }
 
     .source-path {
@@ -318,25 +339,36 @@
       color: var(--text);
       word-break: break-all;
       font-weight: 600;
+      font-size: 0.78rem;
     }
 
     .search-box {
-      padding: 0.55rem 0.65rem;
+      padding: 0.6rem 0.75rem;
       border-bottom: 1px solid var(--border);
+      background: var(--surface);
     }
 
     .search-box input {
       width: 100%;
-      padding: 0.45rem 0.65rem;
+      padding: 0.44rem 0.7rem;
       border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.86rem;
+      border-radius: 7px;
+      font-size: 0.83rem;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
     }
 
     .problem-list {
       flex: 1;
       overflow-y: auto;
-      padding: 0.4rem;
+      padding: 0.45rem;
+      background: var(--surface);
     }
 
     .prob-item {
@@ -344,33 +376,39 @@
       text-align: left;
       border: 1px solid transparent;
       background: transparent;
-      padding: 0.5rem 0.6rem;
-      border-radius: 6px;
+      color: var(--text);
+      padding: 0.55rem 0.7rem;
+      border-radius: 8px;
       cursor: pointer;
       margin-bottom: 0.2rem;
+      transition: background 0.12s ease, border-color 0.12s ease;
     }
 
     .prob-item:hover {
-      background: var(--bg);
+      background: var(--surface-alt);
     }
 
     .prob-item.active {
       background: var(--accent-soft);
-      border-color: #54aeff;
+      border-color: transparent;
+    }
+
+    .prob-item.active .prob-title {
+      color: var(--accent);
     }
 
     .prob-title {
       font-weight: 600;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       display: block;
     }
 
     .prob-meta {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
-      margin-top: 0.15rem;
+      margin-top: 0.18rem;
       gap: 0.35rem;
     }
 
@@ -379,16 +417,23 @@
       flex-direction: column;
       min-width: 0;
       min-height: 0;
+      background: var(--surface);
     }
 
     .toolbar {
       border-bottom: 1px solid var(--border);
-      padding: 0.55rem 0.9rem;
+      padding: 0.65rem 1.1rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.65rem;
+      gap: 0.75rem;
       flex-wrap: wrap;
+    }
+
+    .toolbar-title {
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
     }
 
     .group {
@@ -401,18 +446,25 @@
     button.btn,
     a.btn,
     label.btn {
-      padding: 0.38rem 0.72rem;
+      padding: 0.36rem 0.72rem;
       border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--bg);
+      border-radius: 7px;
+      background: var(--surface);
       color: var(--text);
-      font-size: 0.82rem;
-      font-weight: 600;
+      font-size: 0.8rem;
+      font-weight: 500;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    button.btn:hover,
+    a.btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-alt);
     }
 
     button.btn.primary,
@@ -423,39 +475,71 @@
       border-color: var(--accent);
     }
 
+    button.btn.primary:hover,
+    a.btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    body.dark button.btn.primary,
+    body.dark a.btn.primary {
+      color: #0d1512;
+      font-weight: 600;
+    }
+
     button.btn.active {
       background: var(--accent-soft);
       color: var(--accent);
-      border-color: var(--accent);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    button.btn.ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    button.btn.ghost:hover {
+      color: var(--text);
+      background: var(--surface-alt);
     }
 
     .tabs {
       border-bottom: 1px solid var(--border);
-      padding: 0 0.9rem;
+      padding: 0 1.1rem;
       display: flex;
-      gap: 0.25rem;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface);
     }
 
     .tab {
       border: none;
       background: transparent;
-      padding: 0.5rem 0.8rem;
+      padding: 0.55rem 0.75rem;
       cursor: pointer;
-      font-size: 0.84rem;
-      font-weight: 600;
+      font-size: 0.82rem;
+      font-weight: 500;
       color: var(--muted);
       border-bottom: 2px solid transparent;
+      transition: color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .tab:hover {
+      color: var(--text);
     }
 
     .tab.active {
-      color: var(--text);
+      color: var(--accent);
+      font-weight: 600;
       border-bottom-color: var(--accent);
     }
 
     .content {
       flex: 1;
       min-height: 0;
-      padding: 0.7rem;
+      padding: 0.85rem 1.1rem;
       display: flex;
       flex-direction: column;
     }
@@ -477,8 +561,8 @@
       margin: auto;
       text-align: center;
       color: var(--muted);
-      max-width: 460px;
-      font-size: 0.9rem;
+      max-width: 440px;
+      font-size: 0.88rem;
     }
 
     @media (max-width: 860px) {
@@ -488,7 +572,12 @@
 
       .layout {
         grid-template-columns: 1fr;
-        grid-template-rows: 240px 1fr;
+        grid-template-rows: 230px 1fr;
+      }
+
+      .viewer-shell {
+        height: auto;
+        min-height: 680px;
       }
     }
   </style>
@@ -496,96 +585,78 @@
 
 <body>
   <header>
-    <h1><code>pedit-viewer</code> &amp; <code>pedit-cli</code> <span class="badge" id="modeBadge">Loading...</span> <span class="badge" id="syncBadge" hidden>Live Sync</span></h1>
+    <div class="brand">
+      <h1>pedit</h1>
+      <span class="brand-sub">Problem Editor &amp; Viewer</span>
+      <span class="badge" id="modeBadge">Loading...</span>
+      <span class="badge live" id="syncBadge" hidden>Live Sync</span>
+    </div>
     <div class="group">
-      <button class="btn" id="themeToggleBtn" type="button" title="Toggle Dark/Light Theme (t)">Dark Mode</button>
-      <a class="btn primary" href="./pedit-cli.tar.gz" download>Download CLI (pedit-cli.tar.gz)</a>
-      <a class="btn" href="#viewer">Jump to PDF Viewer</a>
+      <button class="btn ghost" id="themeToggleBtn" type="button" title="Toggle Dark/Light Theme (t)">Dark</button>
+      <a class="btn primary" href="./pedit-cli.tar.gz" download>Download CLI</a>
     </div>
   </header>
 
-  <section class="cli-section">
-    <div class="card">
-      <div class="cli-top">
-        <div>
-          <h2><code>pedit-cli</code> (v2) — AI Problem Editor on Top of Unmodified <code>jtk</code></h2>
-          <p>OpenRouter SDK (<code>openai/gpt-4o-mini</code>), self-contained <code>pedit-cli/skills/</code>, interactive <code>pedit chat</code> with diff preview, teacher presets, and closed-loop <code>jtk</code> verification (never writes <code>*.cor</code>).
-          </p>
-        </div>
-        <div class="group">
-          <a class="btn primary" href="./pedit-cli.tar.gz" download>Download CLI (pedit-cli.tar.gz)</a>
-        </div>
-      </div>
-
-      <details>
-        <summary>Quickstart Commands (v2 CLI &amp; Live Viewer)</summary>
-        <div class="cli-grid">
-          <pre>cd ~/Downloads/pedit-cli &amp;&amp; bun install
+  <section class="cli-drawer">
+    <details>
+      <summary>
+        <span><span class="summary-accent">pedit-cli</span> — AI problem editor on top of unmodified <code>jtk</code></span>
+        <span>Quickstart &amp; reference ▾</span>
+      </summary>
+      <div class="cli-grid">
+        <pre>cd ~/Downloads/pedit-cli &amp;&amp; bun install
 bun run src/index.ts presets
 bun run src/index.ts edit ../demo-problems/sum-evens.pbm --preset add-edge-tests --dry-run
 bun run src/index.ts chat ../demo-problems/sum-evens.pbm
 cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456</pre>
-          <table>
-            <thead>
-              <tr>
-                <th>Dimension</th>
-                <th><code>jtk</code> (Unchanged)</th>
-                <th><code>pedit</code> (v2)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Role</strong></td>
-                <td>Build, test, PDF, lint, upload</td>
-                <td>AI chat/presets/diff + 6-tab split viewer</td>
-              </tr>
-              <tr>
-                <td><strong>Model</strong></td>
-                <td>Fixed Jutge API</td>
-                <td>OpenRouter (<code>openai/gpt-4o-mini</code>)</td>
-              </tr>
-              <tr>
-                <td><strong>Prompts</strong></td>
-                <td>Hardcoded</td>
-                <td>Self-contained <code>pedit-cli/skills/</code> + presets</td>
-              </tr>
-              <tr>
-                <td><strong>Safety</strong></td>
-                <td>Generates <code>*.cor</code></td>
-                <td><code>--dry-run</code> diff preview + never writes <code>*.cor</code></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th><code>jtk</code></th>
+              <th><code>pedit</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Role</strong></td>
+              <td>Build, test, PDF, lint, upload</td>
+              <td>AI chat, presets, diff &amp; viewer</td>
+            </tr>
+            <tr>
+              <td><strong>Model</strong></td>
+              <td>Fixed Jutge API</td>
+              <td>OpenRouter (<code>openai/gpt-4o-mini</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Safety</strong></td>
+              <td>Generates <code>*.cor</code></td>
+              <td><code>--dry-run</code> diff + never writes <code>*.cor</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
   </section>
 
   <section class="viewer-section" id="viewer">
     <div class="viewer-shell">
-      <div class="viewer-bar">
-        <strong>Problem PDF Viewer (v2)</strong>
-        <div class="group">
-          <button class="btn" id="splitToggleBtn" type="button" title="Toggle Side-by-Side Split View (s)">Split View</button>
-          <button class="btn" id="shortcutsBtn" type="button" title="Keyboard Shortcuts (?)">Shortcuts (?)</button>
-        </div>
-      </div>
       <div class="layout">
         <aside>
           <div class="source-bar" id="dropZone">
             <div>
-              <span>Opened folder:</span>
+              <span>Folder</span>
               <div class="source-path" id="sourceLabel">-</div>
             </div>
             <div class="group">
-              <button class="btn primary" id="openLocalPbmBtn" type="button">Open .pbm from PC</button>
+              <button class="btn primary" id="openLocalPbmBtn" type="button">Open .pbm Folder</button>
               <button class="btn" id="clearLocalPbmBtn" type="button" hidden>Clear</button>
               <input id="localPbmPicker" type="file" webkitdirectory directory multiple hidden />
             </div>
-            <small style="color:var(--muted);">Tip: Drag &amp; drop a <code>.pbm</code> folder here to open with zero prompts (nothing is uploaded).</small>
+            <span>Drop a <code>.pbm</code> folder here to open locally.</span>
           </div>
           <div class="search-box">
-            <input id="searchInput" type="search" placeholder="Filter .pbm problems..." />
+            <input id="searchInput" type="search" placeholder="Filter problems..." />
           </div>
           <div class="problem-list" id="problemList"></div>
         </aside>
@@ -593,7 +664,7 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
         <main>
           <div class="toolbar">
             <div class="group">
-              <strong id="selectedTitle">Select a .pbm problem</strong>
+              <span class="toolbar-title" id="selectedTitle">Select a .pbm problem</span>
               <div class="group" id="langButtons"></div>
             </div>
             <div class="group" id="actionButtons">
@@ -601,22 +672,22 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
               <button class="btn server-only" data-action="make" type="button" hidden>jtk make</button>
               <button class="btn server-only" data-action="lint" type="button" hidden>jtk lint</button>
               <button class="btn server-only" data-action="verify" type="button" hidden>jtk verify</button>
+              <button class="btn" id="splitToggleBtn" type="button" title="Toggle Side-by-Side Split View (s)">Split View</button>
               <a class="btn" id="openPdfLink" href="#" target="_blank" hidden>Open PDF</a>
+              <button class="btn ghost" id="shortcutsBtn" type="button" title="Keyboard Shortcuts (?)">?</button>
             </div>
           </div>
 
           <div class="tabs">
-            <button class="tab active" data-tab="pdf">1. PDF Statement</button>
-            <button class="tab" data-tab="samples">2. Samples</button>
-            <button class="tab" data-tab="tex">3. LaTeX</button>
-            <button class="tab" data-tab="solution">4. Solution</button>
-            <button class="tab" data-tab="meta">5. Handler &amp; Meta</button>
-            <button class="tab" data-tab="logs">6. Logs</button>
+            <button class="tab active" data-tab="pdf">Statement</button>
+            <button class="tab" data-tab="samples">Samples</button>
+            <button class="tab" data-tab="tex">LaTeX</button>
+            <button class="tab" data-tab="solution">Solution</button>
+            <button class="tab" data-tab="meta">Details</button>
           </div>
 
           <div class="content" id="contentArea">
-            <div class="empty">Select a problem folder on the left, or click <strong>Open .pbm from PC</strong> to view
-              any local <code>.pbm</code> folder directly in your browser.</div>
+            <div class="empty">Select a problem on the left, or click <strong>Open .pbm Folder</strong> to inspect any local <code>.pbm</code> directory in your browser.</div>
           </div>
         </main>
       </div>
@@ -642,7 +713,7 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
       const dark = theme === 'dark';
       document.body.classList.toggle('dark', dark);
       const btn = document.getElementById('themeToggleBtn');
-      if (btn) btn.textContent = dark ? 'Light Mode' : 'Dark Mode';
+      if (btn) btn.textContent = dark ? 'Light' : 'Dark';
       try { localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light'); } catch { }
     }
     try {
@@ -1105,6 +1176,20 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
         const handlerYml = state.files['handler.yml'] || '(not found)';
         const langYmlKey = `problem.${state.lang}.yml`;
         const langYml = state.files[langYmlKey] || Object.entries(state.files).find(([k]) => /^problem\.[a-z]{2}\.yml$/.test(k))?.[1] || '(not found)';
+        const logsHtml = state.logs.length
+          ? state.logs.map(l => `
+            <div class="sample-card">
+              <div class="pane-head">
+                <strong>${escapeHtml(l.title)}</strong>
+                <span class="pill ${l.ok ? 'ok' : 'err'}">${l.ok ? 'PASS' : 'FAIL'} • ${escapeHtml(l.time)}</span>
+              </div>
+              <pre style="margin-top:0.45rem;max-height:220px;overflow:auto;">${escapeHtml(l.text || '(no output)')}</pre>
+            </div>`).join('')
+          : `<div class="meta-card"><h3>Command Logs</h3><div style="color:var(--muted);font-size:0.82rem;">${
+              state.mode === 'server'
+                ? 'Run Rebuild PDF, jtk make, jtk lint, or jtk verify above to view live output.'
+                : 'Static mode: start viewer-server.ts locally to run live jtk commands.'
+            }</div></div>`;
         return `<div style="overflow:auto;flex:1;">
           <div class="meta-grid">
             <div class="meta-card">
@@ -1125,24 +1210,8 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
               <pre>${escapeHtml(langYml)}</pre>
             </div>
           </div>
+          ${logsHtml}
         </div>`;
-      }
-
-      if (tabName === 'logs') {
-        if (!state.logs.length) {
-          const hint = state.mode === 'server'
-            ? 'Click Rebuild PDF, jtk make, jtk lint, or jtk verify above to view live output.'
-            : 'Static GitHub Pages mode: open locally with viewer-server.ts to run live jtk commands.';
-          return `<div class="empty">${hint}</div>`;
-        }
-        return `<div style="overflow:auto;flex:1;">${state.logs.map(l => `
-          <div class="sample-card">
-            <div class="pane-head">
-              <strong>${escapeHtml(l.title)}</strong>
-              <span class="pill ${l.ok ? 'ok' : 'err'}">${l.ok ? 'PASS' : 'FAIL'} • ${escapeHtml(l.time)}</span>
-            </div>
-            <pre style="margin-top:0.45rem;max-height:240px;overflow:auto;">${escapeHtml(l.text || '(no output)')}</pre>
-          </div>`).join('')}</div>`;
       }
       return '';
     }
@@ -1482,7 +1551,7 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
     });
 
     document.getElementById('shortcutsBtn').addEventListener('click', () => {
-      alert('Keyboard shortcuts:\n/ — Focus search\nj / k — Next / previous problem\n1–6 — Switch tabs\ns — Toggle Split View\nt — Toggle Dark Mode\n? — Show shortcuts');
+      alert('Keyboard shortcuts:\n/ — Focus search\nj / k — Next / previous problem\n1–5 — Switch tabs\ns — Toggle Split View\nt — Toggle Dark Mode\n? — Show shortcuts');
     });
 
     document.querySelectorAll('[data-action]').forEach(btn => {
@@ -1508,11 +1577,11 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
             data.error ? `[error] ${data.error}` : '',
           ].filter(Boolean).join('\n\n');
           appendLog(`jtk ${action} (${state.selected.name})`, Boolean(data.ok), outText);
-          state.tab = 'logs';
+          state.tab = 'meta';
           await selectProblem(state.selected.id, true);
         } catch (err) {
           appendLog(`jtk ${action}`, false, String(err));
-          state.tab = 'logs';
+          state.tab = 'meta';
           renderContent();
         } finally {
           btn.disabled = false;
@@ -1537,8 +1606,8 @@ cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456<
         applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
       } else if (e.key === '?') {
         document.getElementById('shortcutsBtn').click();
-      } else if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
-        const tabs = ['pdf', 'samples', 'tex', 'solution', 'meta', 'logs'];
+      } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+        const tabs = ['pdf', 'samples', 'tex', 'solution', 'meta'];
         state.tab = tabs[Number(e.key) - 1];
         renderContent();
       } else if ((e.key === 'j' || e.key === 'k') && state.problems.length) {
