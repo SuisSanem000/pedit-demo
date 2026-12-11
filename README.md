@@ -85,9 +85,10 @@ bun run src/index.ts presets --json
 bun run src/index.ts verify ../demo-problems/sum-evens.pbm --json
 ```
 
-With an OpenRouter API key saved (`pedit login "<key>"`):
+With an OpenRouter API key saved once in `~/.pedit.env` (`pedit login`):
 
 ```bash
+bun run src/index.ts login "<your-openrouter-key>"
 bun run src/index.ts edit ../demo-problems/sum-evens.pbm --preset add-edge-tests --dry-run
 bun run src/index.ts chat ../demo-problems/sum-evens.pbm
 ```
@@ -114,9 +115,10 @@ bun run src/index.ts presets                                          # 6 teache
 bun run src/index.ts verify ../demo-problems/sum-evens.pbm --json     # jtk verify wrapper
 ```
 
-Live AI + diff preview (with key saved via `pedit login`):
+Live AI + diff preview (with key saved once in `~/.pedit.env`):
 
 ```bash
+bun run src/index.ts login "<your-openrouter-key>"
 bun run src/index.ts edit ../demo-problems/sum-evens.pbm --preset add-edge-tests --dry-run
 bun run src/index.ts chat ../demo-problems/sum-evens.pbm
 ```

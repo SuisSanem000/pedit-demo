@@ -604,11 +604,19 @@
         <span>Quickstart &amp; reference ▾</span>
       </summary>
       <div class="cli-grid">
-        <pre>cd ~/Downloads/pedit-cli &amp;&amp; bun install
+        <pre># 1. Extract downloaded pedit-cli.tar.gz &amp; install
+cd ~/Downloads &amp;&amp; tar -xzf pedit-cli.tar.gz &amp;&amp; cd pedit-cli &amp;&amp; bun install
+
+# 2. Save OpenRouter API key once (stored in ~/.pedit.env)
+bun run src/index.ts login "&lt;your-openrouter-key&gt;"
+
+# 3. Inspect, test &amp; run AI commands on any .pbm folder
+bun run src/index.ts --help
 bun run src/index.ts presets
-bun run src/index.ts edit ../demo-problems/sum-evens.pbm --preset add-edge-tests --dry-run
-bun run src/index.ts chat ../demo-problems/sum-evens.pbm
-cd ../pedit-viewer &amp;&amp; bun run src/viewer-server.ts --dir .. --port 3456</pre>
+bun run src/index.ts status /path/to/problem.pbm
+bun run src/index.ts verify /path/to/problem.pbm
+bun run src/index.ts edit /path/to/problem.pbm --preset add-edge-tests --dry-run
+bun run src/index.ts chat /path/to/problem.pbm</pre>
         <table>
           <thead>
             <tr>
